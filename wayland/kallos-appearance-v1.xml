@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_appearance_v1">
+  <description summary="the suite's appearance, per surface">
+    How the Kallos desktop wants a client's interface to look: the UI scale,
+    the accent colour and the colour scheme. The compositor knows all three
+    (they are the suite's settings) and reports them to each surface that
+    asks, at once and again whenever one changes, so a client reads no
+    settings file and needs no connection to the daemon to look right.
+
+    This protocol only reports. Nothing here sets a value.
+
+    The UI scale is separate from the surface's display scale
+    (wp_fractional_scale_v1's preferred scale, or the integer buffer scale)
+    on purpose. The display scale says how many buffer pixels cover one
+    logical pixel; it sizes the buffer and never changes how large the
+    window is on screen. The UI scale changes neither the buffer's size nor
+    the surface's logical size: the client lays its interface out in a
+    space of the logical size divided by the UI scale, and renders it at
+    the display scale times the UI scale, so everything in the window grows
+    while the window stays where it is.
+  </description>
+
+  <interface name="kallos_appearance_manager_v1" version="1">
+    <description summary="hands out per-surface appearance objects">
+      A global to ask for the appearance of a surface.
+    </description>
+
+    <enum name="error">
+      <entry name="already_exists" value="0"
+             summary="the surface already has an appearance object"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the manager">
+        The objects made through it are not affected.
+      </description>
+    </request>
+
+    <request name="get_appearance">
+      <description summary="the appearance of a surface">
+        Create an object reporting the appearance of the given surface. A
+        surface has at most one at a time: asking again while the first is
+        alive raises already_exists.
+
+        The compositor sends every property and then done at once, in
+        answer to this request, so a client that round-trips after it knows
+        how to draw its first frame.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_appearance_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_appearance_v1" version="1">
+    <description summary="the appearance of one surface">
+      Reports how the compositor would like this surface's interface drawn.
+      Each property has an event of its own; a batch of them ends with done,
+      and the client applies the batch as a whole. The first batch, sent
+      when the object is created, carries every property this version
+      defines. Later batches carry only what changed.
+
+      Every surface is told the same values today. The object is per
+      surface so that need not stay true.
+
+      If the surface is destroyed first, the object stays valid but says
+      nothing more.
+    </description>
+
+    <enum name="color_scheme">
+      <entry name="dark" value="0" summary="light content on dark surfaces"/>
+      <entry name="light" value="1" summary="dark content on light surfaces"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop listening">
+        The surface keeps whatever the client last applied.
+      </description>
+    </request>
+
+    <event name="ui_scale">
+      <description summary="the UI scale to draw at">
+        The UI scale for this surface, in thousandths: 1000 is the natural
+        size, 1250 is 1.25 times it. Never zero.
+      </description>
+      <arg name="scale" type="uint" summary="the scale, times 1000"/>
+    </event>
+
+    <event name="accent">
+      <description summary="the accent colour">
+        The desktop's accent colour, sRGB, as 0x00RRGGBB.
+      </description>
+      <arg name="rgb" type="uint" summary="0x00RRGGBB"/>
+    </event>
+
+    <event name="color_scheme">
+      <description summary="dark or light">
+        Whether the desktop is dark or light. A client that has only one
+        look ignores it.
+      </description>
+      <arg name="scheme" type="uint" enum="color_scheme"/>
+    </event>
+
+    <event name="done">
+      <description summary="the batch is complete">
+        Ends a batch of property events. The client applies them together
+        to the next frame it draws; there is nothing to acknowledge.
+      </description>
+    </event>
+  </interface>
+</protocol>
