@@ -14,6 +14,7 @@ The Wayland protocols are in the `wayland` folder.
 | Protocol | Carries | Status |
 | --- | --- | --- |
 | kallos-appearance-v1 | The suite's UI scale, accent colour and colour scheme, per surface | Served by kosmos |
+| kallos-home-v1 | The home surface: a launcher the compositor moves into and out of, with windows it causes above it | Served by kosmos |
 | kallos-gamepad-v1 | Gamepads, whole: buttons, sticks, sensors, rumble, lights | Version 1 served by kosmos, version 2 a draft |
 | kallos-pointers-v1 | Each mouse of a seat apart, for several people at one screen | Draft |
 

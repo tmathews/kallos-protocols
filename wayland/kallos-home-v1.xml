@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_home_v1">
+  <description summary="the desktop's home surface">
+    Home is the place a person goes to between tasks: a launcher, the
+    system's settings, its status. It is not a window and not a panel. When
+    it is summoned the compositor moves from the desktop into it, filling
+    one output, and when it is dismissed the compositor moves back out. The
+    compositor draws that move; the client draws only what home shows.
+
+    A home surface never unmaps to hide. While it is hidden the compositor
+    stops drawing it and keeps its last buffer, so a summon can begin at
+    once, before the client has drawn anything new.
+
+    Windows the client causes while home is shown (a file chooser, a
+    dialog) appear above home rather than behind it: every toplevel mapped
+    while home is shown is stacked above it and takes the keyboard, and
+    when the last of them closes the keyboard returns to home.
+
+    The compositor offers the manager only to clients it trusts with it.
+    How a client earns that trust is outside this protocol.
+  </description>
+
+  <interface name="kallos_home_manager_v1" version="1">
+    <description summary="makes the home surface">
+      A global to give a surface the home role. There is at most one home
+      in a session.
+    </description>
+
+    <enum name="error">
+      <entry name="role" value="0"
+             summary="the surface already has another role"/>
+      <entry name="already_taken" value="1"
+             summary="another home surface exists"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the manager">
+        The home object made through it is not affected.
+      </description>
+    </request>
+
+    <request name="get_home">
+      <description summary="give a surface the home role">
+        Make the surface the session's home. It starts hidden. The
+        compositor answers with a configure; the client acks it and commits
+        a buffer of that size, which the compositor keeps for the first
+        summon.
+
+        A surface with another role raises role. While another home object
+        is alive, asking raises already_taken.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_home_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_home_v1" version="1">
+    <description summary="the home surface">
+      Home fills the output it is shown on. The compositor chooses that
+      output: the one the person is at when home is summoned. Summoning
+      home on another output while it is shown moves it there: the old
+      output moves back to its desktop while the new one moves into home.
+
+      The surface is sized by configure events. A configure arrives when
+      home is about to be shown on an output of a different size than its
+      last buffer. The compositor waits for a buffer committed after the
+      matching ack_configure before it starts the move into home.
+
+      The client learns when the moves happen through transition events,
+      so it may animate what home shows in step with them. It must not
+      fade or scale the surface as a whole: the compositor already does.
+
+      Destroying the object, or the surface, removes home at once with no
+      transition.
+    </description>
+
+    <enum name="direction">
+      <entry name="enter" value="0" summary="the desktop gives way to home"/>
+      <entry name="leave" value="1" summary="home gives way to the desktop"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="remove home">
+        Home disappears at once, with no transition. The surface loses its
+        role.
+      </description>
+    </request>
+
+    <request name="summon">
+      <description summary="show home where the person is">
+        Show home on the output the person is at. When it is already shown
+        there, nothing happens; when it is shown on another output, it
+        moves.
+      </description>
+    </request>
+
+    <request name="dismiss">
+      <description summary="hide home">
+        Hide home. When it is already hidden, or leaving, nothing happens.
+      </description>
+    </request>
+
+    <request name="toggle">
+      <description summary="summon or dismiss">
+        Dismiss home when it is shown on the output the person is at;
+        otherwise summon it. This is the request a launcher key or a hot
+        corner maps to, since only the compositor knows where the person
+        is.
+      </description>
+    </request>
+
+    <request name="ack_configure">
+      <description summary="the client will draw at a configure's size">
+        Acknowledge the configure with this serial. The next buffer
+        committed is at its size.
+      </description>
+      <arg name="serial" type="uint" summary="the configure's serial"/>
+    </request>
+
+    <event name="configure">
+      <description summary="the size to draw at">
+        Draw home at this size, in surface-local coordinates. The client
+        acks it with ack_configure before committing a buffer of that size.
+        The surface's scale follows the output home is on, through the
+        usual wl_surface events.
+      </description>
+      <arg name="serial" type="uint" summary="serial to acknowledge"/>
+      <arg name="width" type="uint" summary="width, surface-local"/>
+      <arg name="height" type="uint" summary="height, surface-local"/>
+    </event>
+
+    <event name="transition">
+      <description summary="a move into or out of home has begun">
+        The compositor has begun moving into home (enter) or out of it
+        (leave). The move began at the given time on CLOCK_MONOTONIC, in
+        milliseconds truncated to 32 bits like input event times, and lasts
+        the given duration. A duration of zero means the move happened at
+        once.
+
+        The move's progress follows a cubic ease-in-out: with t the
+        fraction of the duration elapsed, from 0 to 1, progress is 4t^3
+        below one half and 1 - (-2t + 2)^3 / 2 from one half on. Progress
+        0 is where the move began and 1 is where it ends, in both
+        directions.
+
+        A transition can begin while another is under way. It starts from
+        where the other one had reached, and the new event's time is
+        backdated to match, so the client may simply follow the latest
+        event. Home receives keyboard focus as an enter begins and loses
+        it as a leave begins.
+      </description>
+      <arg name="direction" type="uint" enum="direction"/>
+      <arg name="time" type="uint" summary="start, CLOCK_MONOTONIC ms"/>
+      <arg name="duration" type="uint" summary="length in milliseconds"/>
+    </event>
+
+    <event name="hidden">
+      <description summary="home is off screen">
+        A leave has finished: nothing of home is on screen. The client may
+        now draw home afresh for the next summon. The compositor accepts
+        those commits while hidden and sends no frame callbacks until home
+        is shown again.
+      </description>
+    </event>
+  </interface>
+</protocol>
