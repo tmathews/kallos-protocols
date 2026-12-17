@@ -2,7 +2,7 @@
 <protocol name="kallos_appearance_v1">
   <description summary="the suite's appearance, per surface">
     How the Kallos desktop wants a client's interface to look: the UI scale,
-    the accent colour, the colour scheme and the look. The compositor knows
+    the accent colour, the colour scheme, the look and the glass. The compositor knows
     them all (they are the suite's settings) and reports them to each surface that
     asks, at once and again whenever one changes, so a client reads no
     settings file and needs no connection to the daemon to look right.
@@ -78,6 +78,12 @@
              summary="the accent only on what the pointer or the focus is on, and callouts"/>
     </enum>
 
+    <enum name="grain">
+      <entry name="fine" value="0" summary="one-pixel specks: film"/>
+      <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
+      <entry name="fibre" value="2" summary="short strands at every angle: paper pulp"/>
+    </enum>
+
     <request name="destroy" type="destructor">
       <description summary="stop listening">
         The surface keeps whatever the client last applied.
@@ -117,6 +123,26 @@
         client that has only one look ignores it.
       </description>
       <arg name="flags" type="uint" enum="look"/>
+    </event>
+
+    <event name="glass">
+      <description summary="what the desktop's glass is made of">
+        The material of a see-through surface on this desktop. The
+        compositor blurs what is behind a surface that asks it to
+        (ext_background_effect_v1) by blur; the client draws the rest over
+        that blur: a wash of the tone, with tint of the accent mixed in, at
+        opacity, then grain. The blur is done by the compositor once when it
+        is needed, not every frame, so the client never draws one itself.
+
+        tone is -1 for the scheme's paper (a dark grey, or near-white), so
+        one glass suits both schemes. Every other value is a percentage.
+      </description>
+      <arg name="blur" type="uint" summary="blur radius, logical px"/>
+      <arg name="opacity" type="uint" summary="the wash's opacity, percent"/>
+      <arg name="tone" type="int" summary="the wash's tone, percent white, or -1"/>
+      <arg name="tint" type="uint" summary="accent in the wash, percent"/>
+      <arg name="grain" type="uint" summary="grain strength, percent"/>
+      <arg name="grain_kind" type="uint" enum="grain"/>
     </event>
 
     <event name="done">
