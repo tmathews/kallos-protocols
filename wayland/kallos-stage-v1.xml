@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_stage_v1">
+  <description summary="outputs that show one thing, outside the desktop">
+    A stage is an output the person has taken out of the desktop to show
+    information on: an assistant's avatar, a dashboard, a film, a painting.
+    The pointer does not travel onto it and windows are not placed on it.
+    It shows one surface at a time, filling it, and that surface is called
+    an act.
+
+    Which outputs are stages is the person's choice, made in the system's
+    settings. A client cannot make or unmake a stage. When every output
+    left is a stage, the compositor turns them back into desktop outputs,
+    so a session always has somewhere to put windows.
+
+    Several acts may claim one stage. They are kept in two layers: an
+    ambient act (art, a dashboard, an idle assistant) shows only while the
+    stage has no foreground act, and a foreground act (a film, an assistant
+    that is speaking) covers every ambient one. Within a layer the newest
+    act is on top. When the act on top goes away, the one below it shows
+    again at once, from the buffer the compositor kept.
+
+    An act is not focused like a window. Touch on a stage goes to the act
+    on top, as wl_touch always goes to the surface touched, and never moves
+    keyboard focus. The keyboard and the gamepads go to an act only while
+    it is engaged, which the person grants through a prompt the compositor
+    shows (see kallos_stage_act_v1.engage).
+
+    The act is an ordinary wl_surface, so the protocols that describe a
+    surface's content (content type, tearing control, presentation time,
+    colour management, fractional scale) apply to it unchanged. This
+    protocol does not repeat them.
+
+    The compositor offers the manager to every client, so that any client
+    may list the stages and offer to show something on one. Whether a
+    claim is granted is decided outside this protocol.
+
+    This protocol is a draft: no compositor serves it yet, and it may
+    change without a new version.
+  </description>
+
+  <interface name="kallos_stage_manager_v1" version="1">
+    <description summary="the session's stages">
+      Announces each stage. A stage that exists when the manager is bound
+      is announced at once.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the manager">
+        Stage and act objects made through it are not affected.
+      </description>
+    </request>
+
+    <event name="stage">
+      <description summary="an output became a stage">
+        An output is now a stage, or was when the manager was bound. Its
+        description follows on the new object, ended by its done event.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_stage_v1"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_stage_v1" version="1">
+    <description summary="one stage">
+      One output taken out of the desktop. The description (output, name,
+      touch, kind) is sent once, ended by done, and sent again, ended by
+      another done, whenever part of it changes.
+    </description>
+
+    <enum name="error">
+      <entry name="role" value="0"
+             summary="the surface already has another role"/>
+    </enum>
+
+    <enum name="layer">
+      <entry name="ambient" value="0"
+             summary="shown only while no foreground act is"/>
+      <entry name="foreground" value="1"
+             summary="covers every ambient act"/>
+    </enum>
+
+    <enum name="kind">
+      <entry name="flat" value="0" summary="an ordinary panel"/>
+      <entry name="transparent" value="1"
+             summary="black is see-through, as on a transparent panel or a
+                      reflected image"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the stage object">
+        Acts claimed through it are not affected.
+      </description>
+    </request>
+
+    <request name="claim">
+      <description summary="ask to show a surface on this stage">
+        Give the surface the act role and ask to show it on this stage, in
+        the given layer. The compositor answers with denied, or with a
+        configure and a state. The act shows once the client has acked the
+        configure and committed a buffer of its size.
+
+        A surface with another role raises role. Claiming a stage that has
+        been removed is not an error: the act is denied.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_stage_act_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="layer" type="uint" enum="layer"/>
+    </request>
+
+    <event name="output">
+      <description summary="the output this stage is">
+        The wl_output of this stage, for its mode, scale and colour
+        description. The client binds wl_output to receive it.
+      </description>
+      <arg name="output" type="object" interface="wl_output"/>
+    </event>
+
+    <event name="name">
+      <description summary="the stage's name">
+        The name the person gave the stage, such as "Desk panel", for a
+        client to show when it offers to put something there.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="touch">
+      <description summary="whether the stage takes touch">
+        Non-zero when a touchscreen is mapped to this stage, so the act on
+        top receives wl_touch events. Without one, an act can be driven
+        only while engaged.
+      </description>
+      <arg name="touch" type="uint"/>
+    </event>
+
+    <event name="kind">
+      <description summary="what sort of panel the stage is">
+        On a transparent stage an act draws on black, not with alpha: the
+        panel shows black as the room behind it.
+      </description>
+      <arg name="kind" type="uint" enum="kind"/>
+    </event>
+
+    <event name="done">
+      <description summary="the description is complete"/>
+    </event>
+
+    <event name="removed">
+      <description summary="the stage is gone">
+        The output was unplugged, given back to the desktop, or turned back
+        into a desktop output because no other was left. Every act on it is
+        withdrawn first. No further events follow; the client destroys the
+        object.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_stage_act_v1" version="1">
+    <description summary="a surface shown on a stage">
+      The act always fills its stage. Its size comes in configure events;
+      its scale follows the stage's output, through the usual wl_surface
+      events. It has no decorations and the compositor never moves it to
+      another output.
+
+      The act learns whether it is on screen through state events. Frame
+      callbacks are sent only while it is shown; while it is waiting or
+      blanked the compositor keeps its last buffer and accepts new commits,
+      so it can show again at once.
+
+      Destroying the act, or its surface, takes it off the stage at once.
+    </description>
+
+    <enum name="error">
+      <entry name="inert" value="0"
+             summary="a request other than destroy after denied or
+                      withdrawn"/>
+    </enum>
+
+    <enum name="state">
+      <entry name="shown" value="0" summary="on top, and on screen"/>
+      <entry name="waiting" value="1" summary="another act is on top"/>
+      <entry name="blanked" value="2"
+             summary="the stage shows nothing, as while the session is
+                      locked"/>
+    </enum>
+
+    <enum name="devices" bitfield="true">
+      <entry name="gamepad" value="1" summary="the seat's gamepads"/>
+      <entry name="keyboard" value="2" summary="the seat's keyboard"/>
+    </enum>
+
+    <enum name="refusal">
+      <entry name="declined" value="0"
+             summary="the person said no, or did not answer"/>
+      <entry name="not_shown" value="1"
+             summary="the act was not on top, or stopped being"/>
+      <entry name="busy" value="2"
+             summary="another act holds or is asking for the seat"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="take the act off the stage">
+        The act disappears at once and the act below it, if any, shows.
+        When it was engaged, the devices go back to where they were.
+      </description>
+    </request>
+
+    <request name="ack_configure">
+      <description summary="the client will draw at a configure's size">
+        Acknowledge the configure with this serial. The next buffer
+        committed is at its size.
+      </description>
+      <arg name="serial" type="uint" summary="the configure's serial"/>
+    </request>
+
+    <request name="set_layer">
+      <description summary="move the act to a layer">
+        Move the act to the given layer, on top of that layer's other acts.
+        An assistant uses this to come forward while it speaks and to step
+        back after.
+      </description>
+      <arg name="layer" type="uint" enum="kallos_stage_v1.layer"/>
+    </request>
+
+    <request name="rest">
+      <description summary="the act has nothing to show for now">
+        While the act is shown, the compositor may power the stage's panel
+        down. Committing a new buffer ends the rest and lights the panel
+        again.
+      </description>
+    </request>
+
+    <request name="engage">
+      <description summary="ask the person for the seat's input">
+        Ask to take the given devices of the seat from whatever surface
+        has them. The compositor asks the person, in a prompt it draws and
+        answers itself; the client never sees the prompt and cannot answer
+        it. The answer comes as engaged or engage_refused.
+
+        Only an act that is shown may ask, and only one act per seat may
+        be asking or engaged at a time. Asking again while a request is
+        pending, or while engaged, does nothing.
+      </description>
+      <arg name="seat" type="object" interface="wl_seat"/>
+      <arg name="devices" type="uint" enum="devices"/>
+    </request>
+
+    <request name="disengage">
+      <description summary="give the seat's input back">
+        The devices go back to the surface that had them before, as if the
+        person had backed out. When the act is not engaged, a pending
+        request is cancelled; otherwise nothing happens.
+      </description>
+    </request>
+
+    <event name="configure">
+      <description summary="the size to draw at">
+        Draw the act at this size, in surface-local coordinates. It is the
+        size of the whole stage. The client acks it with ack_configure
+        before committing a buffer of that size.
+      </description>
+      <arg name="serial" type="uint" summary="serial to acknowledge"/>
+      <arg name="width" type="uint" summary="width, surface-local"/>
+      <arg name="height" type="uint" summary="height, surface-local"/>
+    </event>
+
+    <event name="state">
+      <description summary="whether the act is on screen">
+        Sent after the first configure of a granted claim, and again on
+        every change. An act that stops being shown is disengaged first.
+      </description>
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="denied">
+      <description summary="the claim was not granted">
+        The act will never show. Every request but destroy raises inert;
+        the client destroys the object, and the surface loses its role.
+      </description>
+    </event>
+
+    <event name="withdrawn">
+      <description summary="the act's stage is gone">
+        The stage was removed. The act is inert, as after denied, and the
+        client may claim again on a stage announced later.
+      </description>
+    </event>
+
+    <event name="engaged">
+      <description summary="the person gave the act the seat's input">
+        The devices asked for are the act's until disengaged. They enter
+        the act through their own protocols (wl_keyboard enter, gamepad
+        enter) after this event, and leave the surface that had them.
+      </description>
+      <arg name="devices" type="uint" enum="devices"/>
+    </event>
+
+    <event name="engage_refused">
+      <description summary="the request for input was not granted">
+        Nothing changed hands. The act may ask again later.
+      </description>
+      <arg name="reason" type="uint" enum="refusal"/>
+    </event>
+
+    <event name="disengaged">
+      <description summary="the seat's input went back">
+        The act no longer holds the devices: the person backed out, the
+        client asked, or the act stopped being shown. They return to the
+        surface that had them before, or to the focused window when that
+        surface is gone.
+      </description>
+    </event>
+  </interface>
+</protocol>
