@@ -20,7 +20,7 @@
     while the window stays where it is.
   </description>
 
-  <interface name="kallos_appearance_manager_v1" version="1">
+  <interface name="kallos_appearance_manager_v1" version="2">
     <description summary="hands out per-surface appearance objects">
       A global to ask for the appearance of a surface.
     </description>
@@ -51,7 +51,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_appearance_v1" version="1">
+  <interface name="kallos_appearance_v1" version="2">
     <description summary="the appearance of one surface">
       Reports how the compositor would like this surface's interface drawn.
       Each property has an event of its own; a batch of them ends with done,
@@ -113,7 +113,7 @@
       <arg name="scheme" type="uint" enum="color_scheme"/>
     </event>
 
-    <event name="look">
+    <event name="look" since="2">
       <description summary="how colour is spent">
         Variations on the scheme, as flags; none set is the usual look.
         Pure is for OLED panels, where a black pixel is off: the background
@@ -125,7 +125,7 @@
       <arg name="flags" type="uint" enum="look"/>
     </event>
 
-    <event name="glass">
+    <event name="glass" since="2">
       <description summary="what the desktop's glass is made of">
         The material of a see-through surface on this desktop. The
         compositor blurs what is behind a surface that asks it to
