@@ -2,8 +2,8 @@
 <protocol name="kallos_appearance_v1">
   <description summary="the suite's appearance, per surface">
     How the Kallos desktop wants a client's interface to look: the UI scale,
-    the accent colour and the colour scheme. The compositor knows all three
-    (they are the suite's settings) and reports them to each surface that
+    the accent colour, the colour scheme and the look. The compositor knows
+    them all (they are the suite's settings) and reports them to each surface that
     asks, at once and again whenever one changes, so a client reads no
     settings file and needs no connection to the daemon to look right.
 
@@ -71,6 +71,13 @@
       <entry name="light" value="1" summary="dark content on light surfaces"/>
     </enum>
 
+    <enum name="look" bitfield="true">
+      <entry name="pure" value="1"
+             summary="true black or white instead of tinted near-black and paper"/>
+      <entry name="ink" value="2"
+             summary="the accent only on what the pointer or the focus is on, and callouts"/>
+    </enum>
+
     <request name="destroy" type="destructor">
       <description summary="stop listening">
         The surface keeps whatever the client last applied.
@@ -98,6 +105,18 @@
         look ignores it.
       </description>
       <arg name="scheme" type="uint" enum="color_scheme"/>
+    </event>
+
+    <event name="look">
+      <description summary="how colour is spent">
+        Variations on the scheme, as flags; none set is the usual look.
+        Pure is for OLED panels, where a black pixel is off: the background
+        is true black (or white) and panels are set apart by their lines.
+        Ink draws at full ink what would rest in the accent, leaving the
+        accent to what the pointer or the focus is on, and to callouts. A
+        client that has only one look ignores it.
+      </description>
+      <arg name="flags" type="uint" enum="look"/>
     </event>
 
     <event name="done">
