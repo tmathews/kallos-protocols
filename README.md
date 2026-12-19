@@ -41,12 +41,12 @@ area at a time.
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Draft |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Draft |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Draft |
-| kallos-log-v1 | Live log thresholds that every program follows | Draft |
+| kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Draft |
 | kallos-notifications-v1 | Notifications, the unseen count, and clearing them | Draft |
 | kallos-overlay-v1 | Showing and hiding the overlay, held by the overlay itself | Draft |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Draft |
-| kallos-power-v1 | Power off, reboot, sleep and lock | Draft |
+| kallos-power-v1 | Power off, reboot, sleep and lock | Served |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Draft |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Draft |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
