@@ -35,7 +35,7 @@ area at a time.
 | --- | --- | --- |
 | kallos-apps-v1 | The launcher's applications, hiding them, and running commands | Draft |
 | kallos-appearance-settings-v1 | Setting the theme, accent, look and glass; the compositor's reading of the desktop is compositor-only | Draft |
-| kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Draft |
+| kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Served |
 | kallos-battery-v1 | The battery's charge, power, energy and charger, on machines that have one | Served |
 | kallos-bluetooth-v1 | The Bluetooth radio, its devices, pairing and passkey prompts | Served |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Draft |
