@@ -20,7 +20,7 @@
     while the window stays where it is.
   </description>
 
-  <interface name="kallos_appearance_manager_v1" version="2">
+  <interface name="kallos_appearance_manager_v1" version="3">
     <description summary="hands out per-surface appearance objects">
       A global to ask for the appearance of a surface.
     </description>
@@ -51,7 +51,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_appearance_v1" version="2">
+  <interface name="kallos_appearance_v1" version="3">
     <description summary="the appearance of one surface">
       Reports how the compositor would like this surface's interface drawn.
       Each property has an event of its own; a batch of them ends with done,
@@ -79,6 +79,11 @@
     </enum>
 
     <enum name="grain">
+      <description summary="version 2's grain">
+        What the glass event's grain_kind says. From version 3 the
+        grain_size event says how large the specks are, and grain_kind is
+        only a rounding of it: fine for 1 px, coarse for larger.
+      </description>
       <entry name="fine" value="0" summary="one-pixel specks: film"/>
       <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
     </enum>
@@ -143,12 +148,21 @@
       <arg name="grain" type="uint" summary="grain strength, percent"/>
       <arg name="grain_kind" type="uint" enum="grain"/>
     </event>
-
     <event name="done">
       <description summary="the batch is complete">
         Ends a batch of property events. The client applies them together
         to the next frame it draws; there is nothing to acknowledge.
       </description>
+    </event>
+
+    <event name="grain_size" since="3">
+      <description summary="how large the glass's grain is">
+        The size of the grain's specks, in buffer pixels: 1 to 4. Sent in
+        the same batch as glass, after it, and supersedes its grain_kind.
+        It follows done in this file only so that the events before it
+        keep their numbers: it belongs to the batch done ends.
+      </description>
+      <arg name="size" type="uint" summary="speck size, buffer px, 1 to 4"/>
     </event>
   </interface>
 </protocol>

@@ -61,11 +61,6 @@
              summary="the accent only on what the pointer or the focus is on, and callouts"/>
     </enum>
 
-    <enum name="grain">
-      <entry name="fine" value="0" summary="one-pixel specks: film"/>
-      <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
-    </enum>
-
     <request name="destroy" type="destructor">
       <description summary="stop following the settings"/>
     </request>
@@ -112,8 +107,8 @@
       <arg name="grain" type="uint" summary="percent, 0 to 100"/>
     </request>
 
-    <request name="set_glass_grain_kind">
-      <arg name="grain_kind" type="uint" enum="grain"/>
+    <request name="set_glass_grain_size">
+      <arg name="size" type="uint" summary="the grain's specks, device px, 1 to 4"/>
     </request>
 
     <event name="theme">
@@ -143,14 +138,15 @@
     <event name="glass">
       <description summary="what the desktop's glass is made of">
         The same values, in the same units, as kallos_appearance_v1's glass
-        event, which the compositor passes on to every surface.
+        and grain_size events, which the compositor passes on to every
+        surface.
       </description>
       <arg name="blur" type="uint" summary="blur radius, logical px"/>
       <arg name="opacity" type="uint" summary="the wash's opacity, percent"/>
       <arg name="tone" type="int" summary="the wash's tone, percent white, or -1"/>
       <arg name="tint" type="uint" summary="accent in the wash, percent"/>
       <arg name="grain" type="uint" summary="grain strength, percent"/>
-      <arg name="grain_kind" type="uint" enum="grain"/>
+      <arg name="grain_size" type="uint" summary="the grain's specks, device px, 1 to 4"/>
     </event>
 
     <event name="done">
