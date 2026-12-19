@@ -94,7 +94,7 @@
       <arg name="up" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
-    <event name="interface">
+    <event name="interface_name">
       <description summary="the kernel's name for it, such as enp106s0u1">
         What a client shows when there is no model, and what the control
         CLI names it by.

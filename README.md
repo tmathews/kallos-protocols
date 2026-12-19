@@ -39,7 +39,7 @@ area at a time.
 | kallos-battery-v1 | The battery's charge, power, energy and charger, on machines that have one | Served |
 | kallos-bluetooth-v1 | The Bluetooth radio, its devices, pairing and passkey prompts | Served |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Draft |
-| kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Draft |
+| kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Draft |
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Served |
@@ -50,8 +50,8 @@ area at a time.
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Draft |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Draft |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
-| kallos-storage-v1 | Drives and volumes, mounting and unmounting | Draft |
-| kallos-system-info-v1 | A one-time report of the machine: OS, CPU, GPUs, memory | Draft |
+| kallos-storage-v1 | Drives and volumes, mounting and unmounting | Served |
+| kallos-system-info-v1 | A one-time report of the machine: OS, CPU, GPUs, memory | Served |
 | kallos-wifi-v1 | The Wi-Fi radio, the networks in range or remembered, and connecting | Served |
 
 The daemon advertises some globals only on the compositor's connection,
