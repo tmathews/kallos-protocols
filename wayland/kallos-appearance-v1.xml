@@ -81,7 +81,6 @@
     <enum name="grain">
       <entry name="fine" value="0" summary="one-pixel specks: film"/>
       <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
-      <entry name="fibre" value="2" summary="short strands at every angle: paper pulp"/>
     </enum>
 
     <request name="destroy" type="destructor">
