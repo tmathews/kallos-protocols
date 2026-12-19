@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_screenshot_v1">
+  <description summary="the daemon asking the compositor for pixels">
+    The Screenshot portal's two calls, picking a colour and taking a
+    screenshot, served by the daemon and answered by the compositor, which
+    alone knows what is on screen.
+
+    The daemon sits in the middle because a portal backend is a D-Bus
+    service, and the daemon is the suite's side of D-Bus; the compositor
+    keeps no D-Bus connection. Clients that read pixels themselves (screen
+    recorders, a cast) use the compositor's own Wayland capture protocols
+    instead. Picking a colour needs the compositor's interactive UI, which
+    those protocols do not offer, so the daemon asks the compositor here.
+
+    The daemon advertises this global only on the compositor's connection:
+    the socket it hands the compositor it launches, the way it hands the
+    overlay its home connection. No other client sees it, so no other client
+    can answer a pick or receive a request.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. The
+    roles are reversed from a compositor protocol: the daemon makes each
+    request object, and the compositor answers on it.
+  </description>
+
+  <interface name="kallos_screenshot_v1" version="1">
+    <description summary="where portal requests arrive">
+      Bound once by the compositor. A second bind on the same connection
+      raises already_bound.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop answering">
+        Requests still open fail at once, as if the compositor had answered
+        failed.
+      </description>
+    </request>
+
+    <event name="pick">
+      <description summary="let the user click a pixel anywhere">
+        Answer with picked, or with cancelled when the user backs out.
+      </description>
+      <arg name="request" type="new_id" interface="kallos_screenshot_request_v1"/>
+    </event>
+
+    <event name="screen">
+      <description summary="every output, as laid out, as one PNG">
+        Write the PNG to the file and answer with done. The daemon opened the
+        file and keeps the path, so the compositor writes to no path it did
+        not get. A partial write must answer failed; the daemon then deletes
+        the file.
+      </description>
+      <arg name="request" type="new_id" interface="kallos_screenshot_request_v1"/>
+      <arg name="file" type="fd" summary="empty, open for writing"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_screenshot_request_v1" version="1">
+    <description summary="one portal call to answer">
+      Answer with exactly one of the destructor requests below. A request
+      the compositor destroys some other way, or never answers before it
+      disconnects, fails.
+    </description>
+
+    <request name="picked" type="destructor">
+      <description summary="the colour of the pixel picked">
+        Only for a pick. The colour as shown, after any colour management.
+      </description>
+      <arg name="rgb" type="uint" summary="0x00RRGGBB"/>
+    </request>
+
+    <request name="done" type="destructor">
+      <description summary="the PNG is written">
+        Only for a screen.
+      </description>
+    </request>
+
+    <request name="cancelled" type="destructor">
+      <description summary="the user backed out (Escape, right click)"/>
+    </request>
+
+    <request name="failed" type="destructor">
+      <description summary="the request could not be met"/>
+    </request>
+  </interface>
+</protocol>
