@@ -1,22 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_input_settings_v1">
-  <description summary="touchpad, mouse, tablet and gamepad settings">
-    How the user wants their input devices to behave. The daemon owns the
-    input settings file and writes it on a client's behalf, checking each
-    value first, so the file only ever holds what the settings panel could
-    have set. The compositor owns the devices: it binds this protocol and
-    applies every change it hears to each device of the class, live.
+  <description summary="touchpad, mouse, tablet and gamepad settings, and the devices they act on">
+    How the user wants their input devices to behave, and what each device
+    does by itself. The daemon owns the input settings file and writes it on
+    a client's behalf, checking each value first. The compositor owns the
+    devices: it applies every setting it hears to each device of the class,
+    live, and reports each device it has, with what the device supports and
+    what it does by default.
 
     Settings are per class of device, not per device: one set for every
     touchpad and one for every mouse covers a laptop with a mouse plugged
-    in. A setting the user never changed reports the device's usual
-    default, and the compositor leaves such a device as it is.
+    in. A setting may be unset, and then each device keeps its own default.
+    This protocol states no defaults of its own: what a device does unset
+    is the device's (reported on its device object), and what a setting the
+    compositor owns does unset (a tablet's area, the virtual gamepads) is
+    the compositor's to decide. An implementation that wants other values
+    on a fresh install writes them to its settings.
 
     Every setting has a request and an event of its own, because the set is
     fixed: a new setting is a new version of this protocol. This file is the
-    one definition of the input settings. The settings file's keys, their
-    ranges and the code that reads them are generated from it, so a setting
-    is added here and nowhere else.
+    one definition of the input settings: the settings file's keys and
+    their values are generated from it, so a setting is added here and
+    nowhere else. The key is the class and the setting's name
+    (touchpad.tap, gamepad.virtual); an enum's word is its entry's name; a
+    number in thousandths is written as a decimal.
 
     The daemon watches the settings file, so a hand edit arrives as change
     events like any other; nothing asks for a reload. The compositor reads
@@ -27,33 +34,23 @@
   </description>
 
   <interface name="kallos_input_settings_v1" version="1">
-    <description summary="the input settings">
+    <description summary="the input settings and devices">
       A global every client may bind.
 
-      On bind the daemon sends a touchpad, a mouse and a tablet event, the
-      properties of each, virtual_gamepads, then done. After that it sends
-      what changed, each batch ending with done. A client applies a batch
-      as a whole.
+      On bind the daemon sends a touchpad, a mouse, a tablet and a gamepad
+      event, the properties of each, a device event for each device the
+      compositor has reported, then done. After that it sends what changed,
+      each batch ending with done. A client applies a batch as a whole.
 
-      A setter's result arrives as the matching event. A value outside the
-      range a setter states raises invalid_value on the object it was sent
-      to.
+      A setter's result arrives as the matching event; a reset's as unset.
+      A value outside the range a setter states raises invalid_value on the
+      object it was sent to.
     </description>
 
     <request name="destroy" type="destructor">
       <description summary="stop following the settings">
         The objects this global made stay valid but receive nothing more.
       </description>
-    </request>
-
-    <request name="set_virtual_gamepads">
-      <description summary="give games a virtual copy of each gamepad, or the real ones">
-        On, the compositor keeps the real gamepads to itself and gives games
-        a virtual twin of each, which it can stop feeding while the desktop
-        uses the pad. Off, games get the real gamepads and there are no
-        twins, for a game or tool that talks to the pad itself.
-      </description>
-      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
     <event name="touchpad">
@@ -66,7 +63,8 @@
     <event name="mouse">
       <description summary="the mouse settings">
         Sent once, on bind. Its properties follow in the same batch. A
-        mouse has none of the touchpad's own settings.
+        touchpad's settings may be set here too; no mouse supports them, so
+        they change nothing (each device says what it supports).
       </description>
       <arg name="id" type="new_id" interface="kallos_pointer_settings_v1"/>
     </event>
@@ -78,8 +76,20 @@
       <arg name="id" type="new_id" interface="kallos_tablet_settings_v1"/>
     </event>
 
-    <event name="virtual_gamepads">
-      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    <event name="gamepad">
+      <description summary="the gamepad settings">
+        Sent once, on bind. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_gamepad_settings_v1"/>
+    </event>
+
+    <event name="device">
+      <description summary="an input device the compositor has">
+        A new device object, reported by the compositor. Its properties
+        follow in the same batch. Before any compositor reports, there are
+        none.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_input_device_v1"/>
     </event>
 
     <event name="done">
@@ -89,14 +99,28 @@
 
   <interface name="kallos_pointer_settings_v1" version="1">
     <description summary="the settings of one class of pointer">
-      Either the touchpad's or the mouse's settings. The settings marked as
-      the touchpad's are neither sent nor accepted for the mouse: setting
-      one there raises touchpad_only.
+      Either the touchpad's or the mouse's settings. Each is either set,
+      and sent as its own event, or unset, and sent as unset.
     </description>
 
     <enum name="error">
       <entry name="invalid_value" value="0" summary="a value outside its stated range"/>
-      <entry name="touchpad_only" value="1" summary="a touchpad setting sent for the mouse"/>
+    </enum>
+
+    <enum name="setting">
+      <entry name="natural_scroll" value="0"/>
+      <entry name="accel_profile" value="1"/>
+      <entry name="accel_speed" value="2"/>
+      <entry name="left_handed" value="3"/>
+      <entry name="middle_emulation" value="4"/>
+      <entry name="tap" value="5"/>
+      <entry name="tap_button_map" value="6"/>
+      <entry name="tap_drag" value="7"/>
+      <entry name="click_method" value="8"/>
+      <entry name="clickfinger_button_map" value="9"/>
+      <entry name="disable_while_typing" value="10"/>
+      <entry name="scroll_method" value="11"/>
+      <entry name="disable_with_mouse" value="12"/>
     </enum>
 
     <enum name="accel_profile">
@@ -126,6 +150,11 @@
       <description summary="stop following this class"/>
     </request>
 
+    <request name="reset">
+      <description summary="unset a setting: each device goes back to its own default"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </request>
+
     <request name="set_natural_scroll">
       <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
@@ -148,49 +177,49 @@
     </request>
 
     <request name="set_tap">
-      <description summary="a tap is a click (the touchpad's)"/>
+      <description summary="a tap is a click"/>
       <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
     <request name="set_tap_button_map">
-      <description summary="which button a tap of so many fingers is (the touchpad's)"/>
+      <description summary="which button a tap of so many fingers is"/>
       <arg name="map" type="uint" enum="button_map"/>
     </request>
 
     <request name="set_tap_drag">
-      <description summary="tap, then touch and move, drags (the touchpad's)"/>
+      <description summary="tap, then touch and move, drags"/>
       <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
     <request name="set_click_method">
-      <description summary="how a press picks its button (the touchpad's)"/>
+      <description summary="how a press picks its button"/>
       <arg name="method" type="uint" enum="click_method"/>
     </request>
 
     <request name="set_clickfinger_button_map">
-      <description summary="which button a press of so many fingers is (the touchpad's)"/>
+      <description summary="which button a press of so many fingers is"/>
       <arg name="map" type="uint" enum="button_map"/>
     </request>
 
     <request name="set_disable_while_typing">
-      <description summary="ignore the touchpad while keys are typed (the touchpad's)">
-        Off unless the user turns it on, unlike the device's own default:
-        it freezes the touchpad with nothing on screen to say why, and some
-        laptops count an external keyboard as the built-in one.
-      </description>
+      <description summary="ignore the touchpad while keys are typed"/>
       <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
     <request name="set_scroll_method">
-      <description summary="how a touchpad scrolls (the touchpad's)"/>
+      <description summary="how a touchpad scrolls"/>
       <arg name="method" type="uint" enum="scroll_method"/>
     </request>
 
     <request name="set_disable_with_mouse">
-      <description summary="ignore the touchpad while a mouse is plugged in (the touchpad's)"/>
+      <description summary="ignore the touchpad while a mouse is plugged in"/>
       <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
+    <event name="unset">
+      <description summary="a setting is unset: each device keeps its own default"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </event>
     <event name="natural_scroll">
       <arg name="enabled" type="uint"/>
     </event>
@@ -235,11 +264,18 @@
   <interface name="kallos_tablet_settings_v1" version="1">
     <description summary="the drawing tablet settings">
       Where a tablet's surface lands on the desktop, and how it is turned.
-      One set covers every tablet.
+      One set covers every tablet. Unset, the map and keep_aspect are the
+      compositor's to decide, and rotation the device's.
     </description>
 
     <enum name="error">
       <entry name="invalid_value" value="0" summary="a value outside its stated range"/>
+    </enum>
+
+    <enum name="setting">
+      <entry name="map" value="0"/>
+      <entry name="keep_aspect" value="1"/>
+      <entry name="rotation" value="2"/>
     </enum>
 
     <enum name="rotation">
@@ -253,8 +289,13 @@
       <description summary="stop following the tablet settings"/>
     </request>
 
+    <request name="reset">
+      <description summary="unset a setting"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </request>
+
     <request name="map_to_desktop">
-      <description summary="the tablet covers every display (the default)"/>
+      <description summary="the tablet covers every display"/>
     </request>
 
     <request name="map_to_output">
@@ -292,6 +333,11 @@
       <arg name="rotation" type="uint" enum="rotation"/>
     </request>
 
+    <event name="unset">
+      <description summary="a setting is unset"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </event>
+
     <event name="map_desktop">
       <description summary="mapped to every display"/>
     </event>
@@ -316,5 +362,155 @@
     <event name="rotation">
       <arg name="rotation" type="uint" enum="rotation"/>
     </event>
+  </interface>
+
+  <interface name="kallos_gamepad_settings_v1" version="1">
+    <description summary="the gamepad settings">
+      Unset, the virtual gamepads are the compositor's to decide.
+    </description>
+
+    <enum name="setting">
+      <entry name="virtual" value="0"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the gamepad settings"/>
+    </request>
+
+    <request name="reset">
+      <description summary="unset a setting"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </request>
+
+    <request name="set_virtual">
+      <description summary="give games a virtual copy of each gamepad, or the real ones">
+        On, the compositor keeps the real gamepads to itself and gives games
+        a virtual twin of each, which it can stop feeding while the desktop
+        uses the pad. Off, games get the real gamepads and there are no
+        twins, for a game or tool that talks to the pad itself.
+      </description>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <event name="unset">
+      <description summary="a setting is unset"/>
+      <arg name="setting" type="uint" enum="setting"/>
+    </event>
+
+    <event name="virtual">
+      <arg name="enabled" type="uint"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_input_device_v1" version="1">
+    <description summary="one input device, as the compositor reports it">
+      What it is, which settings it supports, and what it does with each
+      while the setting is unset: its own default, as the device reports
+      it. A settings panel shows the default beside an unset setting, and
+      hides a setting no device of its class supports.
+
+      Properties arrive as events, each batch ending with the global's done.
+    </description>
+
+    <enum name="class">
+      <entry name="touchpad" value="0"/>
+      <entry name="mouse" value="1"/>
+      <entry name="tablet" value="2"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this device"/>
+    </request>
+
+    <event name="name">
+      <description summary="the device's own name, such as PIXA3854:00 093A:0274 Touchpad"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="class">
+      <arg name="class" type="uint" enum="class"/>
+    </event>
+
+    <event name="pointer_default">
+      <description summary="a pointer setting it supports, and its default">
+        One per setting, for a touchpad or a mouse. The default is the
+        value the setting's own event would carry: 0 or 1 for a switch, an
+        enum's value, thousandths for a speed.
+      </description>
+      <arg name="setting" type="uint" enum="kallos_pointer_settings_v1.setting"/>
+      <arg name="default" type="int"/>
+    </event>
+
+    <event name="tablet_default">
+      <description summary="a tablet setting it supports, and its default">
+        As pointer_default, for a tablet: rotation, in degrees.
+      </description>
+      <arg name="setting" type="uint" enum="kallos_tablet_settings_v1.setting"/>
+      <arg name="default" type="int"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the device was unplugged">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_input_backend_v1" version="1">
+    <description summary="the compositor's report of its devices">
+      Advertised only on the compositor's connection, the one the daemon
+      hands it at launch. The compositor reports each input device it
+      opens, and destroys the report when the device goes; the daemon
+      passes them on as device objects.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop reporting; every device reported goes"/>
+    </request>
+
+    <request name="device">
+      <description summary="report a device">
+        Its properties follow as requests on the new object, ending with
+        commit.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_input_backend_device_v1"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_input_backend_device_v1" version="1">
+    <description summary="one device, as the compositor reports it">
+      Set its name, class and the settings it supports with their
+      defaults, then commit. Destroying it reports the device gone.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="the device is gone"/>
+    </request>
+
+    <request name="name">
+      <arg name="name" type="string"/>
+    </request>
+
+    <request name="class">
+      <arg name="class" type="uint" enum="kallos_input_device_v1.class"/>
+    </request>
+
+    <request name="pointer_default">
+      <arg name="setting" type="uint" enum="kallos_pointer_settings_v1.setting"/>
+      <arg name="default" type="int"/>
+    </request>
+
+    <request name="tablet_default">
+      <arg name="setting" type="uint" enum="kallos_tablet_settings_v1.setting"/>
+      <arg name="default" type="int"/>
+    </request>
+
+    <request name="commit">
+      <description summary="the report is complete; pass it on"/>
+    </request>
   </interface>
 </protocol>
