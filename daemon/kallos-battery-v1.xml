@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_battery_v1">
-  <description summary="the machine's battery charge">
-    The charge the status bar shows. The daemon reads it from the kernel and
-    reports changes, so a client polls nothing.
+  <description summary="the machine's battery: charge, power and charger">
+    The charge the status bar shows, the power flowing into or out of the
+    battery, its stored energy and the charger feeding it. The daemon reads
+    them from the kernel and reports changes, so a client polls nothing.
+
+    There is no time-left event. A client works it out from the energy and
+    the power (stored energy over the power drawn, or the energy still
+    missing over the power charging), so the two never disagree.
 
     A machine with several batteries reports one charge, their mean, the
-    way the status bar shows it.
+    way the status bar shows it, and the sum of their power and energy.
 
     This is apart from the power actions because it has other readers and
     exists only on some machines: the global is absent on a desktop, which
@@ -30,6 +35,15 @@
       <entry name="full" value="2" summary="plugged in and not charging"/>
     </enum>
 
+    <enum name="charger">
+      <entry name="none" value="0" summary="no charger plugged in"/>
+      <entry name="mains" value="1" summary="a barrel or other mains adapter"/>
+      <entry name="usb" value="2" summary="USB, no power delivery agreed"/>
+      <entry name="usb_c" value="3" summary="USB-C at its plain current"/>
+      <entry name="usb_pd" value="4" summary="USB-C power delivery"/>
+      <entry name="usb_pd_pps" value="5" summary="USB-C power delivery, programmable supply"/>
+    </enum>
+
     <request name="destroy" type="destructor">
       <description summary="stop following the battery"/>
     </request>
@@ -40,7 +54,49 @@
     </event>
 
     <event name="state">
+      <description summary="whether it charges">
+        Plugged in is read from the charger, not the battery: a charger
+        too weak to keep up can leave a battery discharging while plugged
+        in, and that reads as discharging here too.
+      </description>
       <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="power">
+      <description summary="the power into the battery, or out of it">
+        In milliwatts, positive charging and negative draining, 0 while
+        neither. Averaged over the last few readings so a status bar does
+        not flicker with every burst of work; the average starts afresh when
+        the direction changes, so plugging in does not read as a slow climb
+        through zero.
+      </description>
+      <arg name="milliwatts" type="int"/>
+    </event>
+
+    <event name="energy">
+      <description summary="the energy stored, and when full">
+        In milliwatt-hours. A battery that counts charge instead of energy
+        is converted at its design voltage. Not sent when the kernel gives
+        neither.
+      </description>
+      <arg name="now_mwh" type="uint"/>
+      <arg name="full_mwh" type="uint"/>
+    </event>
+
+    <event name="voltage">
+      <arg name="millivolts" type="uint"/>
+    </event>
+
+    <event name="charger">
+      <description summary="the strongest charger plugged in">
+        Sent when a charger is plugged in or changes, and as kind none when
+        the last is unplugged. A port powering a dock shows too, so the
+        strongest is taken as the one charging. The watts are what a USB
+        charger negotiated (volts times its most amps), 0 for mains or when
+        unknown.
+      </description>
+      <arg name="kind" type="uint" enum="charger"/>
+      <arg name="watts" type="uint"/>
     </event>
 
     <event name="done">

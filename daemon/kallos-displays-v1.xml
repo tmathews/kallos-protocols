@@ -24,6 +24,15 @@
     The default mode always exists. A resolution is a monitor's size and
     refresh rate.
 
+    A scale is a whole number of 120ths everywhere: here, in the
+    compositor, and in the displays file. Apps are told their scale in
+    120ths by the fractional-scale protocol, so a scale off that step
+    would have the compositor lay a monitor out at one size while its apps
+    draw at another, a pixel apart. The file still holds a decimal (1.25,
+    1.5), but one that is not a whole number of 120ths is refused with a
+    pointed error naming the nearest that is ("scale 1.33 is not a step of
+    1/120; did you mean 1.3333?"), never rounded quietly.
+
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
   </description>
@@ -146,7 +155,8 @@
     <request name="set_scale">
       <description summary="how large the desktop is on this monitor">
         In 120ths, as the fractional-scale protocol counts, so 150 is 1.25.
-        From 60 to 480.
+        From 60 to 480. The daemon writes it to the displays file as the
+        exact decimal.
       </description>
       <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
       <arg name="scale" type="uint"/>

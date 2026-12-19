@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_ethernet_v1">
+  <description summary="wired network adapters: switching them, their link and addresses">
+    The machine's wired adapters, for Settings and the control CLI. An
+    adapter is every network interface with a device behind it that is
+    neither wireless nor a bridge. The daemon reads them from the kernel
+    and the network service; switching one on or off needs privilege, so
+    the daemon does it through the suite's helper.
+
+    Every adapter is an object of its own, made by the daemon and kept
+    current until the adapter goes away (a USB adapter unplugged). A client
+    acts on an adapter through its object, so no request names an
+    interface by a string.
+
+    Every detail is a typed event rather than a labelled text row: the set
+    is fixed (hardware address, driver, MTU, duplex, addresses, gateway,
+    name servers), and typed values let a client choose its own labels.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_ethernet_v1" version="1">
+    <description summary="the wired adapters">
+      A global the daemon always advertises, so a client can tell "no
+      wired adapters" from "no daemon".
+
+      On bind the daemon sends an adapter event for each adapter, then
+      done. After that it sends changes as they happen, each batch ending
+      with done. A client applies a batch as a whole.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the adapters">
+        The adapter objects this global made stay valid but receive nothing
+        more; the client should destroy them too.
+      </description>
+    </request>
+
+    <event name="adapter">
+      <description summary="a wired adapter is present">
+        A new adapter object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_ethernet_adapter_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_ethernet_adapter_v1" version="1">
+    <description summary="one wired adapter">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property the daemon could read; later
+      ones carry what changed.
+
+      The address, gateway and dns events repeat, one per value; a batch
+      carrying any of them carries the full set of all three, which
+      replaces the last. With no addresses, the set is empty: the batch
+      carries none of them and sends no_addresses instead.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="up" value="1" summary="switched on"/>
+      <entry name="carrier" value="2" summary="a cable is in and the other end answers"/>
+      <entry name="routable" value="4" summary="it has an address to talk with"/>
+    </enum>
+
+    <enum name="duplex">
+      <entry name="half" value="0"/>
+      <entry name="full" value="1"/>
+    </enum>
+
+    <enum name="family">
+      <entry name="ipv4" value="4"/>
+      <entry name="ipv6" value="6"/>
+    </enum>
+
+    <enum name="reason">
+      <entry name="not_allowed" value="0" summary="the helper refused, for example by policy"/>
+      <entry name="failed" value="1" summary="anything else; the message says why"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this adapter"/>
+    </request>
+
+    <request name="set_up">
+      <description summary="switch the adapter on or off">
+        The result arrives as a flags event. When the switch fails, the
+        daemon sends failed to the client that asked.
+      </description>
+      <arg name="up" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <event name="interface">
+      <description summary="the kernel's name for it, such as enp106s0u1">
+        What a client shows when there is no model, and what the control
+        CLI names it by.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="model">
+      <description summary="its maker and model, as the network service gives them">
+        Not sent when unknown.
+      </description>
+      <arg name="model" type="string"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="speed">
+      <description summary="the link speed in Mb/s">
+        Sent with a link, and as 0 when the link goes.
+      </description>
+      <arg name="mbps" type="uint"/>
+    </event>
+
+    <event name="duplex">
+      <description summary="the link's duplex">
+        Sent with a link only, when the driver says.
+      </description>
+      <arg name="duplex" type="uint" enum="duplex"/>
+    </event>
+
+    <event name="hardware">
+      <description summary="what the adapter is">
+        Its hardware address, such as 00:e0:4c:68:01:2a, the kernel driver
+        bound to it (empty when none), and its MTU in bytes.
+      </description>
+      <arg name="mac" type="string"/>
+      <arg name="driver" type="string"/>
+      <arg name="mtu" type="uint"/>
+    </event>
+
+    <event name="address">
+      <description summary="an address the adapter holds">
+        With its prefix length, such as 192.168.1.138/24. IPv4 first, then
+        global IPv6; the link-local IPv6 address is left out, as nobody
+        types it.
+      </description>
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="gateway">
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="dns">
+      <description summary="a name server the network gave"/>
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="no_addresses">
+      <description summary="the adapter holds no addresses now"/>
+    </event>
+
+    <event name="failed">
+      <description summary="switching it on or off did not happen">
+        Sent to the client that asked, once per failed set_up. The message
+        is the helper's own, for showing.
+      </description>
+      <arg name="reason" type="uint" enum="reason"/>
+      <arg name="message" type="string"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the adapter went away">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+</protocol>

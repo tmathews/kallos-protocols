@@ -6,6 +6,16 @@
     without help (the memory modules come from a table the kernel keeps
     root-only), so the daemon gathers it.
 
+    Each part's detail (serials, firmware, temperatures, clocks) is a typed
+    event of its own rather than labelled text rows. The set is fixed by
+    what the daemon can read, and typed values let a client format units
+    and translate labels itself. A new detail is a new event in a new
+    version.
+
+    The battery's charge, power, energy, voltage and charger are live, so
+    they are in the battery protocol, not here. A client showing them in
+    the same table binds both.
+
     These facts almost never change, and watching them would cost the
     daemon for a pane that is rarely open. So instead of live objects, a
     client asks for a report, which arrives whole and ends with done. Asking
@@ -78,6 +88,26 @@
       <arg name="name" type="string"/>
     </event>
 
+    <event name="machine_identity">
+      <description summary="the machine's serial, SKU, asset tag and board">
+        Each is empty when unknown or when the firmware left placeholder
+        text. The board is its maker, name and version as one line.
+      </description>
+      <arg name="serial" type="string"/>
+      <arg name="sku" type="string"/>
+      <arg name="asset_tag" type="string"/>
+      <arg name="board" type="string"/>
+    </event>
+
+    <event name="firmware">
+      <description summary="the system firmware (BIOS or UEFI)">
+        The date is as the firmware gives it, empty when it gives none.
+      </description>
+      <arg name="vendor" type="string"/>
+      <arg name="version" type="string"/>
+      <arg name="date" type="string"/>
+    </event>
+
     <event name="cpu">
       <description summary="the processor">
         Cores and threads are 0 when unknown, and so is the top clock, in
@@ -89,6 +119,29 @@
       <arg name="max_khz" type="uint"/>
     </event>
 
+    <event name="cpu_temperature">
+      <description summary="the processor package's temperature">
+        Not sent without a sensor the daemon knows.
+      </description>
+      <arg name="millidegrees" type="int" summary="degrees Celsius, in thousandths"/>
+    </event>
+
+    <event name="cpu_clock">
+      <description summary="the clock across its threads at the moment of the report"/>
+      <arg name="average_khz" type="uint"/>
+      <arg name="top_khz" type="uint"/>
+    </event>
+
+    <event name="cpu_governor">
+      <description summary="the kernel's frequency governor, such as powersave"/>
+      <arg name="governor" type="string"/>
+    </event>
+
+    <event name="cpu_microcode">
+      <description summary="the microcode revision, as the kernel prints it"/>
+      <arg name="revision" type="string"/>
+    </event>
+
     <event name="memory">
       <description summary="the installed memory">
         The total in bytes, and a line describing the modules, such as
@@ -97,6 +150,18 @@
       <arg name="bytes_hi" type="uint"/>
       <arg name="bytes_lo" type="uint"/>
       <arg name="modules" type="string"/>
+    </event>
+
+    <event name="memory_temperature">
+      <description summary="the memory modules' temperature">
+        Not sent without a sensor on the modules.
+      </description>
+      <arg name="millidegrees" type="int" summary="degrees Celsius, in thousandths"/>
+    </event>
+
+    <event name="memory_serial">
+      <description summary="one memory module's serial, once for each"/>
+      <arg name="serial" type="string"/>
     </event>
 
     <event name="gpu">
@@ -110,6 +175,63 @@
       <arg name="driver" type="string"/>
       <arg name="vram_hi" type="uint"/>
       <arg name="vram_lo" type="uint"/>
+    </event>
+
+    <event name="gpu_pci">
+      <description summary="the GPU's PCI address, such as 0000:03:00.0">
+        This and every gpu_ event after it describe the GPU of the last gpu
+        event. Each is sent only when the GPU's driver reports it.
+      </description>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="gpu_temperature">
+      <arg name="millidegrees" type="int" summary="degrees Celsius, in thousandths"/>
+    </event>
+
+    <event name="gpu_clock">
+      <description summary="its clock at the moment of the report"/>
+      <arg name="khz" type="uint"/>
+    </event>
+
+    <event name="gpu_power">
+      <description summary="the power it draws at the moment of the report"/>
+      <arg name="milliwatts" type="uint"/>
+    </event>
+
+    <event name="gpu_memory_used">
+      <arg name="bytes_hi" type="uint"/>
+      <arg name="bytes_lo" type="uint"/>
+    </event>
+
+    <event name="gpu_link">
+      <description summary="its PCI Express link as it runs now">
+        The speed as the kernel gives it, such as "16.0 GT/s PCIe", and the
+        lane count. An external GPU's link shows here, which is often why
+        it is slower than it should be.
+      </description>
+      <arg name="speed" type="string"/>
+      <arg name="lanes" type="uint"/>
+    </event>
+
+    <event name="gpu_vbios">
+      <description summary="the video BIOS version, where the driver gives one"/>
+      <arg name="version" type="string"/>
+    </event>
+
+    <event name="battery">
+      <description summary="what the battery is, and how worn">
+        Sent once for the system's own battery, not a wireless mouse's.
+        Strings are empty when unknown. The health is its capacity when
+        full against its design capacity, both in milliwatt-hours (0 when
+        unknown); the cycles are 0 when the battery does not count them.
+      </description>
+      <arg name="model" type="string"/>
+      <arg name="serial" type="string"/>
+      <arg name="chemistry" type="string"/>
+      <arg name="full_mwh" type="uint"/>
+      <arg name="design_mwh" type="uint"/>
+      <arg name="cycles" type="uint"/>
     </event>
 
     <event name="done">

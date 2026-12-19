@@ -12,9 +12,15 @@
 
     Connecting a device that is not paired pairs it first, and pairing may
     need the user to confirm a passkey. Connecting takes seconds, so it is a
-    job object that ends in done or failed. A passkey to confirm arrives as
-    an object of its own, sent to every client, because the daemon cannot
-    know which client the user is looking at.
+    job object that ends in done or failed.
+
+    A passkey to confirm goes to exactly one client, because whoever
+    answers yes approves a pairing. When a connect job started the pairing,
+    the prompt arrives on that job: the user is looking at the client that
+    asked, whether a panel or the control CLI. When a device starts
+    pairing on its own (a phone reaching out to the computer), only the
+    launcher is asked, on the connection the daemon hands it when it
+    starts it. When neither can answer, the daemon rejects the pairing.
 
     The daemon posts no notifications of its own about pairing or
     connecting. The job reports the outcome to the client that asked.
@@ -86,8 +92,9 @@
       <description summary="a device asks the user to confirm a passkey">
         Pairing a device that uses numeric comparison shows the same
         six-digit number on both ends, and the user says whether they match.
-        Every bound client receives its own confirm object; the first answer
-        from any client settles it, and the rest receive ended.
+        This event is for a pairing the device started, and is sent only on
+        the launcher's connection. A pairing a connect job started asks on
+        the job instead.
       </description>
       <arg name="id" type="new_id" interface="kallos_bluetooth_confirm_v1"/>
       <arg name="device" type="object" interface="kallos_bluetooth_device_v1"/>
@@ -117,8 +124,8 @@
     <request name="connect">
       <description summary="connect this device, pairing it first if needed">
         A device that is not paired is paired, trusted so it reconnects on
-        its own later, and then connected. Pairing may raise a confirm on
-        the global. The outcome arrives on the job.
+        its own later, and then connected. Pairing may ask for a confirm on
+        the job. The outcome arrives on the job.
       </description>
       <arg name="job" type="new_id" interface="kallos_bluetooth_job_v1"/>
     </request>
@@ -187,6 +194,16 @@
       <description summary="cancel, or release a finished job"/>
     </request>
 
+    <event name="confirm">
+      <description summary="the pairing needs the user to confirm a passkey">
+        The same six-digit number shows on both ends, and the user says
+        whether they match. The job then carries on to done or failed. A job
+        destroyed while its confirm is open rejects it.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_bluetooth_confirm_v1"/>
+      <arg name="passkey" type="uint" summary="0 to 999999, shown as six digits"/>
+    </event>
+
     <event name="done">
       <description summary="connected"/>
     </event>
@@ -198,13 +215,13 @@
 
   <interface name="kallos_bluetooth_confirm_v1" version="1">
     <description summary="a passkey awaiting the user's answer">
-      Answer with accept or reject, or destroy it to leave the answer to
-      another client. A client that stops showing the prompt (the user left
-      the page) should reject, so the device is not left waiting.
+      Answer with accept or reject. Only this client was asked, so
+      destroying it without an answer rejects, and so does the client
+      going away: the device is never left waiting.
     </description>
 
     <request name="destroy" type="destructor">
-      <description summary="leave the answer to another client"/>
+      <description summary="close the prompt, rejecting the pairing"/>
     </request>
 
     <request name="accept" type="destructor">
@@ -216,7 +233,7 @@
     </request>
 
     <event name="ended">
-      <description summary="settled elsewhere, or the device gave up">
+      <description summary="the device gave up, or the pairing timed out">
         The prompt should close. The object receives nothing more, and an
         answer sent after this is ignored.
       </description>

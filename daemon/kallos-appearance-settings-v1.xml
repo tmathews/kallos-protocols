@@ -3,8 +3,8 @@
   <description summary="the suite's appearance settings, read and changed">
     The colour scheme, the accent, the look and the glass, as the user set
     them. The daemon owns the appearance settings file: it reads it,
-    resolves it (an automatic scheme follows the time of day), and writes
-    it on a client's behalf. This protocol is how the settings panel
+    resolves it (an automatic scheme follows the time of day, a wallpaper
+    scheme how light the desktop is), and writes it on a client's behalf. This protocol is how the settings panel
     changes them, and how the compositor learns them.
 
     It is not the compositor's kallos_appearance_v1. That one tells each
@@ -26,9 +26,9 @@
 
       On bind the daemon sends every property, then done. After that it
       sends what changed, each batch ending with done; a change made by any
-      client, by a hand edit of the file, or by the clock turning
-      an automatic scheme, arrives the same way. A client applies a batch
-      as a whole.
+      client, by a hand edit of the file, by the clock turning an
+      automatic scheme, or by a new reading of the desktop, arrives the same
+      way. A client applies a batch as a whole.
 
       A setter's result arrives as the matching event. A value outside the
       range a setter states raises invalid_value.
@@ -42,16 +42,13 @@
       <entry name="auto" value="0" summary="light by day, dark by night"/>
       <entry name="dark" value="1"/>
       <entry name="light" value="2"/>
+      <entry name="wallpaper" value="3"
+             summary="light over a light desktop, dark over a dark one, by the compositor's reading"/>
     </enum>
 
     <enum name="color_scheme">
       <entry name="dark" value="0" summary="light content on dark surfaces"/>
       <entry name="light" value="1" summary="dark content on light surfaces"/>
-    </enum>
-
-    <enum name="accent_source">
-      <entry name="default" value="0" summary="the suite's own accent"/>
-      <entry name="chosen" value="1" summary="a colour the user picked"/>
     </enum>
 
     <enum name="look" bitfield="true">
@@ -69,15 +66,31 @@
       <arg name="theme" type="uint" enum="theme"/>
     </request>
 
+    <request name="set_day">
+      <description summary="when an automatic theme turns light and dark">
+        Whole hours of the local day, 0 to 23, the first earlier than the
+        second. Anything else raises invalid_value.
+      </description>
+      <arg name="light_from" type="uint"/>
+      <arg name="dark_from" type="uint"/>
+    </request>
+
     <request name="set_accent">
-      <description summary="pick an accent colour">
-        sRGB, as 0x00RRGGBB; the top byte must be zero.
+      <description summary="choose the accent colour">
+        sRGB, as 0x00RRGGBB; the top byte must be zero. The accent is
+        always a chosen colour: with accent_auto on, it is the fallback for
+        a desktop with no colour to give.
       </description>
       <arg name="rgb" type="uint"/>
     </request>
 
-    <request name="reset_accent">
-      <description summary="go back to the suite's own accent"/>
+    <request name="set_accent_auto">
+      <description summary="take the accent from the desktop, or not">
+        A switch, not a colour: on, the accent follows the compositor's
+        reading of the desktop, and the chosen colour stands whenever the
+        desktop has none to give.
+      </description>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </request>
 
     <request name="set_look">
@@ -120,15 +133,38 @@
 
     <event name="color_scheme">
       <description summary="the scheme in force right now">
-        The theme resolved: for an automatic theme, the one the clock gives.
+        The theme resolved: for an automatic theme, the one the clock gives;
+        for a wallpaper theme, the one the compositor's reading gives. The
+        daemon keeps a little slack around the line between light and dark,
+        so a desktop near it does not flip the scheme back and forth.
       </description>
       <arg name="scheme" type="uint" enum="color_scheme"/>
     </event>
 
+    <event name="day">
+      <description summary="when an automatic theme turns light and dark"/>
+      <arg name="light_from" type="uint" summary="hour, 0 to 23"/>
+      <arg name="dark_from" type="uint" summary="hour, 0 to 23"/>
+    </event>
+
     <event name="accent">
-      <description summary="the accent in force, and where it comes from"/>
+      <description summary="the accent in force right now">
+        The chosen colour, or the desktop's when accent_auto is on and the
+        desktop gives one. This is what the compositor passes on.
+      </description>
       <arg name="rgb" type="uint" summary="0x00RRGGBB"/>
-      <arg name="source" type="uint" enum="accent_source"/>
+    </event>
+
+    <event name="accent_choice">
+      <description summary="the colour the user chose">
+        What a colour picker shows as selected. It is in force unless
+        accent_auto is on and the desktop gives a colour.
+      </description>
+      <arg name="rgb" type="uint" summary="0x00RRGGBB"/>
+    </event>
+
+    <event name="accent_auto">
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
     </event>
 
     <event name="look">
@@ -152,5 +188,46 @@
     <event name="done">
       <description summary="the end of a batch of changes"/>
     </event>
+  </interface>
+
+  <interface name="kallos_desktop_reading_v1" version="1">
+    <description summary="the compositor's reading of the desktop">
+      How light the desktop is and the colour it gives, for the wallpaper
+      theme and accent_auto. Only the compositor can say: the desktop may
+      be a wallpaper app's picture, not a file, so the reading comes from
+      what it actually drew, on the display in use.
+
+      The daemon advertises this global only on the compositor's
+      connection, the socket it hands the compositor it launches, so no
+      other client can steer the suite's scheme. It lives here rather than
+      in the session protocol because only the appearance settings use it.
+
+      Before the first reading, and when no compositor reports, the daemon
+      measures the wallpaper file in the settings instead.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+      <entry name="invalid_value" value="1" summary="a value outside its stated range"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop reporting">
+        The last reading stands until the compositor binds again.
+      </description>
+    </request>
+
+    <request name="reading">
+      <description summary="the desktop as it reads now">
+        Sent when the reading moves enough to matter, not every frame. The
+        daemon also ignores a colour change too small to see, so a wallpaper
+        app redrawing the same picture does not shimmer the suite.
+      </description>
+      <arg name="lightness" type="uint"
+           summary="CIE L* in tenths, 0 (black) to 1000 (white)"/>
+      <arg name="has_accent" type="uint"
+           summary="1 when the desktop gives a colour, 0 when it has too little"/>
+      <arg name="rgb" type="uint" summary="0x00RRGGBB, ignored when has_accent is 0"/>
+    </request>
   </interface>
 </protocol>

@@ -107,7 +107,8 @@
     <enum name="flags" bitfield="true">
       <entry name="connected" value="1" summary="the network in use"/>
       <entry name="known" value="2" summary="remembered, so it connects without a passphrase"/>
-      <entry name="in_range" value="4" summary="seen by the last scan"/>
+      <entry name="in_range" value="4"
+             summary="seen by the last scan; known without it means remembered but out of range"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -160,8 +161,113 @@
       <arg name="flags" type="uint" enum="flags"/>
     </event>
 
+    <event name="frequencies">
+      <description summary="where the network was heard">
+        Each band and channel its access points were heard on in the last
+        scan, as MHz in an array of 32-bit integers, lowest first. A client
+        names the bands (2.4, 5, 6 GHz) itself. Empty while out of range.
+        Each event replaces the whole set.
+      </description>
+      <arg name="mhz" type="array"/>
+    </event>
+
+    <event name="connection">
+      <description summary="the network is in use: its connection's details">
+        Sent when the network becomes the one in use, before its flags say
+        connected. The object goes away, with closed, when it stops being
+        in use.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_wifi_connection_v1"/>
+    </event>
+
     <event name="gone">
       <description summary="the network is neither in range nor remembered">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_wifi_connection_v1" version="1">
+    <description summary="the connection to the network in use">
+      What Settings shows under the connected network: its addresses, the
+      access point it is on, and the rates it runs at. The addresses come
+      from the network service, the rest from the wireless service's
+      diagnostics.
+
+      Properties arrive as events, each batch ending with the global's
+      done. The address, gateway and dns events repeat, one per value; a
+      batch carrying any of them carries the full set of all three, which
+      replaces the last. With no addresses (still asking for one), the
+      batch sends no_addresses instead. The rates change all the time, so the daemon reads
+      them again every few seconds while any client holds a connection
+      object, and never otherwise.
+    </description>
+
+    <enum name="family">
+      <entry name="ipv4" value="4"/>
+      <entry name="ipv6" value="6"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the connection"/>
+    </request>
+
+    <event name="address">
+      <description summary="an address the machine holds on this network">
+        With its prefix length, such as 192.168.1.138/24. IPv4 first, then
+        global IPv6; the link-local IPv6 address is left out, as nobody
+        types it.
+      </description>
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="gateway">
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="dns">
+      <description summary="a name server the network gave"/>
+      <arg name="family" type="uint" enum="family"/>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="no_addresses">
+      <description summary="the machine holds no addresses on this network now"/>
+    </event>
+
+    <event name="access_point">
+      <description summary="the access point it is on">
+        Its hardware address, such as 94:2a:6f:10:10:48, and the frequency
+        it is on in MHz (0 when the last scan did not hear it).
+      </description>
+      <arg name="address" type="string"/>
+      <arg name="mhz" type="uint"/>
+    </event>
+
+    <event name="security">
+      <description summary="the security in use, as the wireless service names it">
+        Finer than the network's security enum, such as WPA3-Personal. For
+        showing only; a client does not decide anything by it.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="rates">
+      <description summary="the rates it receives and sends at">
+        In kbit/s, with the standard each runs on as the wireless service
+        names it (such as 802.11ax), empty when it does not say. A rate is 0
+        when unknown.
+      </description>
+      <arg name="receive_kbps" type="uint"/>
+      <arg name="receive_mode" type="string"/>
+      <arg name="send_kbps" type="uint"/>
+      <arg name="send_mode" type="string"/>
+    </event>
+
+    <event name="closed">
+      <description summary="the network is no longer in use">
         The object receives nothing more. The client destroys it.
       </description>
     </event>
