@@ -20,7 +20,7 @@
     while the window stays where it is.
   </description>
 
-  <interface name="kallos_appearance_manager_v1" version="3">
+  <interface name="kallos_appearance_manager_v1" version="4">
     <description summary="hands out per-surface appearance objects">
       A global to ask for the appearance of a surface.
     </description>
@@ -51,7 +51,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_appearance_v1" version="3">
+  <interface name="kallos_appearance_v1" version="4">
     <description summary="the appearance of one surface">
       Reports how the compositor would like this surface's interface drawn.
       Each property has an event of its own; a batch of them ends with done,
@@ -86,6 +86,13 @@
       </description>
       <entry name="fine" value="0" summary="one-pixel specks: film"/>
       <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
+    </enum>
+
+    <enum name="backdrop">
+      <entry name="none" value="0"
+             summary="nothing is frosted behind the surface: draw it solid"/>
+      <entry name="frosted" value="1"
+             summary="the compositor frosts the desktop behind a surface that asks"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -163,6 +170,19 @@
         keep their numbers: it belongs to the batch done ends.
       </description>
       <arg name="size" type="uint" summary="speck size, buffer px, 1 to 4"/>
+    </event>
+
+    <event name="backdrop" since="4">
+      <description summary="whether glass has anything behind it">
+        Whether the compositor has a frosted desktop to put behind a
+        see-through surface: frosted when it does, none when there is
+        nothing to show through (no wallpaper, or one it cannot frost, such
+        as a wallpaper drawn by a client). With none, the glass would only
+        wash over a flat colour, so a client draws its surfaces solid
+        instead. Sent in a batch ended by done; listed last only so the
+        events before it keep their numbers.
+      </description>
+      <arg name="backdrop" type="uint" enum="backdrop"/>
     </event>
   </interface>
 </protocol>
