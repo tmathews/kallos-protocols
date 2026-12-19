@@ -52,7 +52,7 @@ area at a time.
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
 | kallos-storage-v1 | Drives and volumes, mounting and unmounting | Draft |
 | kallos-system-info-v1 | A one-time report of the machine: OS, CPU, GPUs, memory | Draft |
-| kallos-wifi-v1 | The Wi-Fi radio, the networks in range or remembered, and connecting | Draft |
+| kallos-wifi-v1 | The Wi-Fi radio, the networks in range or remembered, and connecting | Served |
 
 The daemon advertises some globals only on the compositor's connection,
 which it hands the compositor at launch. That is how it keeps a role like
