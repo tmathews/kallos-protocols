@@ -21,8 +21,8 @@ The Wayland protocols are in the `wayland` folder.
 
 | Status | Means |
 | --- | --- |
-| Served | A compositor implements it, and changes come only as new versions |
-| Draft | No compositor serves it yet, and it may change without a new version |
+| Served | Its server (the compositor, or the daemon) implements it, and changes come only as new versions |
+| Draft | Nothing serves it yet, and it may change without a new version |
 
 ## Daemon
 
@@ -49,7 +49,7 @@ area at a time.
 | kallos-power-v1 | Power off, reboot, sleep and lock | Draft |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Draft |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Draft |
-| kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Draft |
+| kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
 | kallos-storage-v1 | Drives and volumes, mounting and unmounting | Draft |
 | kallos-system-info-v1 | A one-time report of the machine: OS, CPU, GPUs, memory | Draft |
 | kallos-wifi-v1 | The Wi-Fi radio, the networks in range or remembered, and connecting | Draft |
