@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_sleep_v1">
+  <description summary="the system suspending and resuming">
+    The daemon relays the system's sleep and resume so a client can drop
+    and rebuild what does not survive a suspend (a GPU context, a timer
+    against the wall clock) without holding a system bus connection of its
+    own.
+
+    The resume is the reliable edge: it arrives after the system is back,
+    with no deadline against it. The sleep edge carries no guaranteed
+    window, since the machine may go down before a client finishes acting
+    on it. Treat it as a hint.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_sleep_v1" version="1">
+    <description summary="sleep and resume, with a wake count">
+      A global every client may bind.
+
+      The wake generation is 0 when the daemon starts and goes up by one on
+      every resume. A client that connects late, or reconnects, compares it
+      with the last one it saw: a jump means it slept through a suspend and
+      missed the resume.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following sleep"/>
+    </request>
+
+    <event name="generation">
+      <description summary="the wake generation now">
+        Sent on bind. Binding is not a resume: an ordinary reconnect must
+        not make every client tear down its state.
+      </description>
+      <arg name="generation" type="uint"/>
+    </event>
+
+    <event name="sleeping">
+      <description summary="the system is about to suspend or hibernate"/>
+      <arg name="generation" type="uint" summary="as of this edge"/>
+    </event>
+
+    <event name="resumed">
+      <description summary="the system is back">
+        Both edges can arrive together, after a suspend the client's loop
+        slept through. Each carries the generation as of that edge.
+      </description>
+      <arg name="generation" type="uint" summary="as of this edge"/>
+    </event>
+  </interface>
+</protocol>

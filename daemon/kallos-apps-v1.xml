@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_apps_v1">
+  <description summary="the launcher's applications, and running a command">
+    The applications the desktop offers, for the launcher, for the
+    compositor's window icons and for the control CLI. The daemon builds the
+    list from the system's application entries and the user's own
+    shortcuts, so no client scans directories or reads those files.
+
+    Every application is an object of its own, made by the daemon and kept
+    current until it goes away. Hiding and showing an application goes
+    through its object, so no request names an application by a string.
+    Hidden applications are objects too, flagged hidden, so a client can
+    offer to bring one back.
+
+    The daemon rebuilds the list when the suite's configuration is
+    reloaded and after an application is hidden or shown, and sends what
+    changed.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_apps_v1" version="1">
+    <description summary="the application list">
+      A global every client may bind.
+
+      On bind the daemon sends an app event for each application, then
+      done. After that it sends changes as they happen, each batch ending
+      with done. A client applies a batch as a whole.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the list">
+        The application objects this global made stay valid but receive
+        nothing more; the client should destroy them too.
+      </description>
+    </request>
+
+    <request name="run">
+      <description summary="run a command line as a session program">
+        Start the command line detached, with the session's environment (its
+        display, and its cursor theme), as a child of the session rather
+        than of the client. For a shell or a script; the launcher starts
+        applications itself.
+
+        The job ends with done once the program has started, or failed when
+        it could not be started. How the program then fares is not
+        reported.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_apps_job_v1"/>
+      <arg name="command_line" type="string"/>
+    </request>
+
+    <event name="app">
+      <description summary="an application the desktop offers">
+        A new application object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_app_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_app_v1" version="1">
+    <description summary="one application">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property the application has; later
+      ones carry what changed.
+    </description>
+
+    <enum name="error">
+      <entry name="not_hideable" value="0" summary="the application has no desktop id"/>
+    </enum>
+
+    <enum name="flags" bitfield="true">
+      <entry name="hidden" value="1" summary="the user hid it from the launcher"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this application"/>
+    </request>
+
+    <request name="set_hidden">
+      <description summary="hide the application from the launcher, or show it">
+        Remembered across sessions. The result arrives as a flags event.
+        Only an application with a desktop id can be hidden; asking for one
+        without raises not_hideable.
+      </description>
+      <arg name="hidden" type="uint" summary="1 to hide, 0 to show"/>
+    </request>
+
+    <event name="name">
+      <description summary="the name to show"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="command">
+      <description summary="the command line that starts it">
+        Ready to run: the placeholders for files and links are removed,
+        since the launcher starts an application with neither, and a
+        terminal application is already wrapped in the user's terminal.
+      </description>
+      <arg name="command_line" type="string"/>
+    </event>
+
+    <event name="icon">
+      <description summary="the icon, as an absolute file path">
+        Not sent for an application with no icon found.
+      </description>
+      <arg name="path" type="string"/>
+    </event>
+
+    <event name="desktop_id">
+      <description summary="the application's desktop id">
+        The name of its application entry without the extension, which is
+        also what the compositor matches a window's app id against for its
+        icon. Not sent for a shortcut the user wrote by hand, which has no
+        entry and so cannot be hidden; such a shortcut is removed by
+        editing the shortcuts file.
+      </description>
+      <arg name="desktop_id" type="string"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the application is no longer offered">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_apps_job_v1" version="1">
+    <description summary="one run request">
+      Ends with exactly one done or failed event, after which the client
+      destroys it.
+    </description>
+
+    <enum name="reason">
+      <entry name="empty" value="0" summary="the command line was empty"/>
+      <entry name="failed" value="1" summary="the program could not be started; the daemon logs why"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the job">
+        Destroying it before it ends does not stop the program.
+      </description>
+    </request>
+
+    <event name="done">
+      <description summary="the program started"/>
+    </event>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="reason"/>
+    </event>
+  </interface>
+</protocol>

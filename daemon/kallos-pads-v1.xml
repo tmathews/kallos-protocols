@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_pads_v1">
+  <description summary="gamepads without a gamepad: listing, injecting, renumbering">
+    The compositor owns the gamepads: it reads them and turns their buttons
+    into actions. This protocol lets the control CLI see them and act as one
+    (to test, or to drive the desktop from a script) through the daemon.
+
+    Apps get gamepad input from the compositor, over its own gamepad
+    protocol, not from here.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_pads_v1" version="1">
+    <description summary="the connected gamepads">
+      A global every client may bind. On bind the daemon sends a pad event
+      for each gamepad, then done; later changes follow in batches ending
+      with done.
+
+      Without a compositor there are no pads, and injected actions fail.
+    </description>
+
+    <enum name="action">
+      <description summary="what a pad's buttons mean">
+        Positional, not labelled: accept is the bottom face button and back
+        the right one, whatever the pad prints on them.
+      </description>
+      <entry name="up" value="1"/>
+      <entry name="down" value="2"/>
+      <entry name="left" value="3"/>
+      <entry name="right" value="4"/>
+      <entry name="accept" value="5"/>
+      <entry name="back" value="6"/>
+      <entry name="prev" value="7" summary="left shoulder: the previous tab or page"/>
+      <entry name="next" value="8" summary="right shoulder: the next tab or page"/>
+      <entry name="grid" value="9" summary="a double Home tap: the window overview"/>
+      <entry name="x" value="10" summary="the X button, by its label"/>
+      <entry name="y" value="11" summary="the Y button, by its label"/>
+      <entry name="zoom_in" value="12" summary="right stick down, in the overview"/>
+      <entry name="zoom_out" value="13" summary="right stick up, in the overview"/>
+      <entry name="fullscreen" value="14" summary="Home held and A"/>
+      <entry name="close" value="15" summary="Home held and B"/>
+      <entry name="stash" value="16" summary="Home held and X: into the pocket"/>
+      <entry name="pocket" value="17" summary="Home held and Y: the pocket strip"/>
+      <entry name="home" value="18" summary="a single Home tap: the overlay"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the pads"/>
+    </request>
+
+    <request name="inject">
+      <description summary="act as if a pad made this action">
+        The compositor handles it exactly as one from its own pad reader.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_pads_result_v1"/>
+      <arg name="action" type="uint" enum="action"/>
+    </request>
+
+    <event name="pad">
+      <description summary="a gamepad is connected">
+        A new pad object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_pad_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_pads_result_v1" version="1">
+    <description summary="the outcome of one request">
+      Ends with exactly one done or failed event, after which the client
+      destroys it.
+    </description>
+
+    <enum name="reason">
+      <entry name="no_compositor" value="0" summary="no compositor is connected to take it"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release a finished result"/>
+    </request>
+
+    <event name="done"/>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="reason"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_pad_v1" version="1">
+    <description summary="one gamepad">
+      Properties arrive as events, each batch ending with the global's done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this pad"/>
+    </request>
+
+    <request name="set_player">
+      <description summary="make this pad another player">
+        From 1. When another pad is that player, the two swap.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_pads_result_v1"/>
+      <arg name="player" type="uint"/>
+    </request>
+
+    <event name="name">
+      <description summary="the name the pad's driver gives"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="player">
+      <description summary="which player this pad is, from 1"/>
+      <arg name="player" type="uint"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the pad was disconnected">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_pads_backend_v1" version="1">
+    <description summary="the compositor's side of the pads">
+      Bound once by the compositor, on the connection the daemon hands it
+      at launch; no other client sees this global.
+
+      The compositor reports its pads, so the daemon can list them and
+      refuse to renumber a player nobody is. The daemon passes on injected
+      actions and renumberings.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop serving the pads"/>
+    </request>
+
+    <request name="pad">
+      <description summary="one connected pad">
+        A report is every pad, each with a pad request, and then commit. It
+        replaces the report before.
+      </description>
+      <arg name="player" type="uint"/>
+      <arg name="name" type="string"/>
+    </request>
+
+    <request name="commit">
+      <description summary="the end of a report"/>
+    </request>
+
+    <event name="action">
+      <description summary="act on this as if a pad made it"/>
+      <arg name="action" type="uint" enum="kallos_pads_v1.action"/>
+    </event>
+
+    <event name="swap_player">
+      <description summary="the pad that is one player becomes another">
+        When another pad is that player, the two swap.
+      </description>
+      <arg name="from" type="uint"/>
+      <arg name="to" type="uint"/>
+    </event>
+  </interface>
+</protocol>

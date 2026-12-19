@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_appearance_settings_v1">
+  <description summary="the suite's appearance settings, read and changed">
+    The colour scheme, the accent, the look and the glass, as the user set
+    them. The daemon owns the appearance settings file: it reads it,
+    resolves it (an automatic scheme follows the time of day), and writes
+    it on a client's behalf. This protocol is how the settings panel
+    changes them, and how the compositor learns them.
+
+    It is not the compositor's kallos_appearance_v1. That one tells each
+    surface how to draw, and only reports. This one is the source the
+    compositor reads from, and it can change values. Ordinary apps bind
+    kallos_appearance_v1 and never this.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_appearance_settings_v1" version="1">
+    <description summary="the appearance settings">
+      A global every client may bind.
+
+      On bind the daemon sends every property, then done. After that it
+      sends what changed, each batch ending with done; a change made by any
+      client, by a hand edit followed by a reload, or by the clock turning
+      an automatic scheme, arrives the same way. A client applies a batch
+      as a whole.
+
+      A setter's result arrives as the matching event. A value outside the
+      range a setter states raises invalid_value.
+    </description>
+
+    <enum name="error">
+      <entry name="invalid_value" value="0" summary="a value outside its stated range"/>
+    </enum>
+
+    <enum name="theme">
+      <entry name="auto" value="0" summary="light by day, dark by night"/>
+      <entry name="dark" value="1"/>
+      <entry name="light" value="2"/>
+    </enum>
+
+    <enum name="color_scheme">
+      <entry name="dark" value="0" summary="light content on dark surfaces"/>
+      <entry name="light" value="1" summary="dark content on light surfaces"/>
+    </enum>
+
+    <enum name="accent_source">
+      <entry name="default" value="0" summary="the suite's own accent"/>
+      <entry name="chosen" value="1" summary="a colour the user picked"/>
+    </enum>
+
+    <enum name="look" bitfield="true">
+      <entry name="pure" value="1"
+             summary="true black or white instead of tinted near-black and paper"/>
+      <entry name="ink" value="2"
+             summary="the accent only on what the pointer or the focus is on, and callouts"/>
+    </enum>
+
+    <enum name="grain">
+      <entry name="fine" value="0" summary="one-pixel specks: film"/>
+      <entry name="coarse" value="1" summary="two-pixel specks: a rougher film"/>
+      <entry name="fibre" value="2" summary="short strands at every angle: paper pulp"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the settings"/>
+    </request>
+
+    <request name="set_theme">
+      <arg name="theme" type="uint" enum="theme"/>
+    </request>
+
+    <request name="set_accent">
+      <description summary="pick an accent colour">
+        sRGB, as 0x00RRGGBB; the top byte must be zero.
+      </description>
+      <arg name="rgb" type="uint"/>
+    </request>
+
+    <request name="reset_accent">
+      <description summary="go back to the suite's own accent"/>
+    </request>
+
+    <request name="set_look">
+      <description summary="set the look, every flag at once">
+        A client sends the flags it read with the one it changes.
+      </description>
+      <arg name="flags" type="uint" enum="look"/>
+    </request>
+
+    <request name="set_glass_blur">
+      <arg name="blur" type="uint" summary="logical px, 0 to 64"/>
+    </request>
+
+    <request name="set_glass_opacity">
+      <arg name="opacity" type="uint" summary="percent, 0 to 100"/>
+    </request>
+
+    <request name="set_glass_tone">
+      <arg name="tone" type="int" summary="percent white, 0 to 100, or -1 for the scheme's paper"/>
+    </request>
+
+    <request name="set_glass_tint">
+      <arg name="tint" type="uint" summary="percent accent, 0 to 100"/>
+    </request>
+
+    <request name="set_glass_grain">
+      <arg name="grain" type="uint" summary="percent, 0 to 100"/>
+    </request>
+
+    <request name="set_glass_grain_kind">
+      <arg name="grain_kind" type="uint" enum="grain"/>
+    </request>
+
+    <event name="theme">
+      <description summary="the theme as set">
+        What the user chose. The scheme in force is color_scheme.
+      </description>
+      <arg name="theme" type="uint" enum="theme"/>
+    </event>
+
+    <event name="color_scheme">
+      <description summary="the scheme in force right now">
+        The theme resolved: for an automatic theme, the one the clock gives.
+      </description>
+      <arg name="scheme" type="uint" enum="color_scheme"/>
+    </event>
+
+    <event name="accent">
+      <description summary="the accent in force, and where it comes from"/>
+      <arg name="rgb" type="uint" summary="0x00RRGGBB"/>
+      <arg name="source" type="uint" enum="accent_source"/>
+    </event>
+
+    <event name="look">
+      <arg name="flags" type="uint" enum="look"/>
+    </event>
+
+    <event name="glass">
+      <description summary="what the desktop's glass is made of">
+        The same values, in the same units, as kallos_appearance_v1's glass
+        event, which the compositor passes on to every surface.
+      </description>
+      <arg name="blur" type="uint" summary="blur radius, logical px"/>
+      <arg name="opacity" type="uint" summary="the wash's opacity, percent"/>
+      <arg name="tone" type="int" summary="the wash's tone, percent white, or -1"/>
+      <arg name="tint" type="uint" summary="accent in the wash, percent"/>
+      <arg name="grain" type="uint" summary="grain strength, percent"/>
+      <arg name="grain_kind" type="uint" enum="grain"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+</protocol>

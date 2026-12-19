@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_system_info_v1">
+  <description summary="facts about the machine and its system">
+    What the System settings show: the distribution, the kernel, the
+    machine, its processor, memory and GPUs. Some of it the user cannot read
+    without help (the memory modules come from a table the kernel keeps
+    root-only), so the daemon gathers it.
+
+    These facts almost never change, and watching them would cost the
+    daemon for a pane that is rarely open. So instead of live objects, a
+    client asks for a report, which arrives whole and ends with done. Asking
+    again reads the changeable parts again: an external GPU comes and goes,
+    and the hostname can be renamed.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_system_info_v1" version="1">
+    <description summary="where reports come from">
+      A global the daemon always advertises.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global">
+        Reports already asked for still arrive.
+      </description>
+    </request>
+
+    <request name="get_report">
+      <description summary="ask for the facts as they are now"/>
+      <arg name="id" type="new_id" interface="kallos_system_report_v1"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_system_report_v1" version="1">
+    <description summary="one report">
+      Every fact the daemon knows arrives as an event, then done. A fact it
+      could not read is not sent. Nothing arrives after done; the client
+      destroys the report.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the report"/>
+    </request>
+
+    <event name="distribution">
+      <description summary="the distribution's name and version">
+        The version is empty for a rolling release.
+      </description>
+      <arg name="name" type="string"/>
+      <arg name="version" type="string"/>
+    </event>
+
+    <event name="logo">
+      <description summary="the distribution's logo files">
+        Paths to SVG files, one drawn for a light scheme and one for a dark
+        one. They may be the same file. Not sent when there is no logo.
+      </description>
+      <arg name="light" type="string"/>
+      <arg name="dark" type="string"/>
+    </event>
+
+    <event name="kernel">
+      <description summary="the kernel's release, such as 7.0.11-arch1-1"/>
+      <arg name="release" type="string"/>
+    </event>
+
+    <event name="hostname">
+      <arg name="hostname" type="string"/>
+    </event>
+
+    <event name="machine">
+      <description summary="the maker and model, such as Framework Laptop 16">
+        Placeholder text the firmware leaves in is dropped, so this may be
+        the maker alone.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="cpu">
+      <description summary="the processor">
+        Cores and threads are 0 when unknown, and so is the top clock, in
+        kilohertz.
+      </description>
+      <arg name="model" type="string"/>
+      <arg name="cores" type="uint"/>
+      <arg name="threads" type="uint"/>
+      <arg name="max_khz" type="uint"/>
+    </event>
+
+    <event name="memory">
+      <description summary="the installed memory">
+        The total in bytes, and a line describing the modules, such as
+        "DDR5 5600 MT/s / 1 × 32 GiB SODIMM", empty when unknown.
+      </description>
+      <arg name="bytes_hi" type="uint"/>
+      <arg name="bytes_lo" type="uint"/>
+      <arg name="modules" type="string"/>
+    </event>
+
+    <event name="gpu">
+      <description summary="one GPU, once for each">
+        In the order of the kernel's card numbers. The driver is empty when
+        none is bound, and the video memory 0 when the driver does not say.
+        A client that renders may prefer its own graphics API's name for the
+        same device, which is often friendlier.
+      </description>
+      <arg name="name" type="string"/>
+      <arg name="driver" type="string"/>
+      <arg name="vram_hi" type="uint"/>
+      <arg name="vram_lo" type="uint"/>
+    </event>
+
+    <event name="done">
+      <description summary="the report is complete"/>
+    </event>
+  </interface>
+</protocol>

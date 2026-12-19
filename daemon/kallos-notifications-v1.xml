@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_notifications_v1">
+  <description summary="the desktop notifications the daemon has collected">
+    The daemon serves the desktop's notification service and keeps every
+    notification an app sends. Nothing pops up on screen: the overlay shows
+    the list when it opens. The daemon holds them rather than the overlay
+    because the overlay is not running most of the time, and a notification
+    that arrived while it was hidden must still be there when it opens.
+
+    Each notification is an object, kept current until it is closed or
+    cleared. An app that replaces one of its notifications (a volume or
+    progress update) updates the same object rather than adding another.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_notifications_v1" version="1">
+    <description summary="the collected notifications">
+      A global the daemon advertises while it holds the desktop's
+      notification service. When another program holds it, the daemon
+      collects nothing and the global is absent.
+
+      On bind the daemon sends a notification event for each one it holds,
+      oldest first, then unseen, then done. After that it sends changes as
+      they happen, each batch ending with done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following notifications">
+        The notification objects this global made stay valid but receive
+        nothing more; the client should destroy them too.
+      </description>
+    </request>
+
+    <request name="mark_seen">
+      <description summary="the user has looked at the list">
+        Marks every notification seen, so the unseen count drops to zero. A
+        client sends it when it shows the list, not when it merely binds.
+      </description>
+    </request>
+
+    <request name="clear">
+      <description summary="forget every notification">
+        Every notification object receives closed.
+      </description>
+    </request>
+
+    <event name="notification">
+      <description summary="a notification arrived">
+        A new notification object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_notification_v1"/>
+    </event>
+
+    <event name="unseen">
+      <description summary="how many notifications are not yet seen">
+        Sent on bind and whenever the count changes. A replaced notification
+        counts as unseen again.
+      </description>
+      <arg name="count" type="uint"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_notification_v1" version="1">
+    <description summary="one notification">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property; later ones, sent when the app
+      replaces the notification, carry what changed.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this notification">
+        The notification itself stays in the list.
+      </description>
+    </request>
+
+    <event name="app">
+      <description summary="the name of the app that sent it">
+        As the app gave it, possibly empty.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="summary">
+      <description summary="the one-line title"/>
+      <arg name="summary" type="string"/>
+    </event>
+
+    <event name="body">
+      <description summary="the text below the title">
+        Plain text, possibly empty. The daemon does not interpret markup.
+      </description>
+      <arg name="body" type="string"/>
+    </event>
+
+    <event name="time">
+      <description summary="when it arrived, or was last replaced">
+        Unix time in seconds, split in two because the wire has no 64-bit
+        integer.
+      </description>
+      <arg name="sec_hi" type="uint"/>
+      <arg name="sec_lo" type="uint"/>
+    </event>
+
+    <event name="closed">
+      <description summary="the notification is gone">
+        The app closed it or the list was cleared. The object receives
+        nothing more; the client destroys it.
+      </description>
+    </event>
+  </interface>
+</protocol>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_session_v1">
+  <description summary="the compositor's place in the session">
+    What the daemon and the compositor it launched tell each other to run
+    the session together: where the session's displays are, whether it is
+    locked, whether the screen may blank, and the launcher's trusted
+    connection.
+
+    The daemon supervises the session. It starts the compositor, restarts
+    it after a crash unless the session is locked, launches the overlay
+    and the locker, and holds a suspend until the lock screen is up. It can
+    only do that knowing what the compositor knows.
+
+    The daemon advertises this global only on the compositor's connection:
+    the socket it hands the compositor it launches. A nested or test
+    compositor started by hand does not get it, and so cannot claim the
+    session's displays or report it unlocked.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_session_v1" version="1">
+    <description summary="the compositor's link to the session">
+      Bound once by the compositor, right after it starts serving its
+      Wayland socket. A second bind on the same connection raises
+      already_bound.
+
+      On bind the daemon sends idle with the current state, so a compositor
+      that restarted in the middle of a video does not blank the screen.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="leave the session">
+        The daemon treats it as the compositor going away.
+      </description>
+    </request>
+
+    <request name="displays">
+      <description summary="where the session's clients connect">
+        The compositor's Wayland socket name, and its X display when it runs
+        Xwayland. The daemon publishes both to the programs it starts and to
+        the session's service manager and bus, then launches the overlay and
+        the user's startup commands (once per login, not per compositor).
+
+        Sent again whenever either changes, such as Xwayland starting late.
+        A null X display clears the old one, because a restarted
+        compositor's predecessor took its X server with it.
+      </description>
+      <arg name="wayland_display" type="string"/>
+      <arg name="x_display" type="string" allow-null="true"/>
+    </request>
+
+    <request name="locked">
+      <description summary="the session lock changed">
+        Sent when a locker takes the lock and when it is released. The
+        daemon respawns a locker that dies while the session is locked, never
+        restarts a crashed compositor into a locked session (that would
+        unlock it), and lets a held suspend go once the lock is up.
+      </description>
+      <arg name="locked" type="uint" summary="1 for locked"/>
+    </request>
+
+    <event name="idle">
+      <description summary="whether an app is keeping the screen on">
+        An app holding the desktop's screensaver inhibit (a video player, a
+        presentation) through the daemon. While inhibited, the compositor
+        does not blank the screen or report the session idle.
+      </description>
+      <arg name="inhibited" type="uint" summary="1 while at least one inhibit is held"/>
+    </event>
+
+    <event name="activity">
+      <description summary="user activity the compositor cannot see">
+        An app reported input that does not reach the compositor, such as a
+        game reading a controller directly. Treat it as input: reset the
+        idle timers. At most once a second.
+      </description>
+    </event>
+
+    <event name="home_client">
+      <description summary="the launcher's trusted connection">
+        One end of a connected socket pair. Serve it as a Wayland client
+        trusted with the home role; the daemon hands the other end to the
+        launcher it starts. Only a connection made this way may hold the
+        home role, so another program cannot pose as the launcher.
+      </description>
+      <arg name="socket" type="fd"/>
+    </event>
+  </interface>
+</protocol>

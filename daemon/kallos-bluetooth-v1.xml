@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_bluetooth_v1">
+  <description summary="Bluetooth: the radio, its devices, pairing and connecting">
+    The daemon's view of the machine's Bluetooth, for the overlay, the
+    control CLI and anything else that shows or changes it. The daemon reads
+    it from the system's Bluetooth service; a client talks to no D-Bus
+    service and polls nothing.
+
+    Every device the adapter knows, paired or recently discovered, is an
+    object of its own, made by the daemon and kept current until it goes
+    away. A client acts on a device through its object.
+
+    Connecting a device that is not paired pairs it first, and pairing may
+    need the user to confirm a passkey. Connecting takes seconds, so it is a
+    job object that ends in done or failed. A passkey to confirm arrives as
+    an object of its own, sent to every client, because the daemon cannot
+    know which client the user is looking at.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_bluetooth_v1" version="1">
+    <description summary="the Bluetooth radio and its devices">
+      A global the daemon advertises when the machine has a Bluetooth
+      adapter, and withdraws when the adapter goes away.
+
+      On bind the daemon sends state, then a device event for each device
+      it knows, then done. After that it sends changes as they happen, each
+      batch ending with done. A client applies a batch as a whole. A
+      confirm event may arrive at any time, outside a batch.
+    </description>
+
+    <enum name="state">
+      <entry name="blocked" value="0" summary="the radio is rfkill-blocked, soft or hard"/>
+      <entry name="off" value="1" summary="the adapter is powered off"/>
+      <entry name="on" value="2" summary="the adapter is powered on"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following Bluetooth">
+        The device and confirm objects this global made stay valid but
+        receive nothing more; the client should destroy them too.
+      </description>
+    </request>
+
+    <request name="set_powered">
+      <description summary="turn the adapter on or off">
+        The result arrives as a state event. A blocked radio stays blocked.
+      </description>
+      <arg name="powered" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="scan">
+      <description summary="look for devices now">
+        Devices found arrive as device events. A scan while one is running
+        is ignored.
+      </description>
+    </request>
+
+    <request name="restart">
+      <description summary="restart the Bluetooth service">
+        For an adapter that has stopped answering. Every device object
+        receives gone, and the devices found afterwards are new objects.
+      </description>
+    </request>
+
+    <event name="state">
+      <description summary="the adapter's state">
+        Sent on bind and whenever the state changes.
+      </description>
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="device">
+      <description summary="a device is paired or was discovered">
+        A new device object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_bluetooth_device_v1"/>
+    </event>
+
+    <event name="confirm">
+      <description summary="a device asks the user to confirm a passkey">
+        Pairing a device that uses numeric comparison shows the same
+        six-digit number on both ends, and the user says whether they match.
+        Every bound client receives its own confirm object; the first answer
+        from any client settles it, and the rest receive ended.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_bluetooth_confirm_v1"/>
+      <arg name="device" type="object" interface="kallos_bluetooth_device_v1"/>
+      <arg name="passkey" type="uint" summary="0 to 999999, shown as six digits"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_bluetooth_device_v1" version="1">
+    <description summary="one device, paired or discovered">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property; later ones carry what changed.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="connected" value="1" summary="connected now"/>
+      <entry name="paired" value="2" summary="paired, so it connects without confirming"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this device"/>
+    </request>
+
+    <request name="connect">
+      <description summary="connect this device, pairing it first if needed">
+        A device that is not paired is paired, trusted so it reconnects on
+        its own later, and then connected. Pairing may raise a confirm on
+        the global. The outcome arrives on the job.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_bluetooth_job_v1"/>
+    </request>
+
+    <request name="disconnect">
+      <description summary="disconnect this device">
+        The device stays paired. The result arrives as a flags event.
+      </description>
+    </request>
+
+    <request name="forget">
+      <description summary="unpair this device and forget it">
+        The object receives gone.
+      </description>
+    </request>
+
+    <event name="name">
+      <description summary="the device's name">
+        The name the user gave it, or the one it reports. Empty when it
+        reports none, in which case a client shows the address.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="address">
+      <description summary="the device's hardware address">
+        Six colon-separated hex bytes. It never changes, so the control CLI
+        and scripts can name a device by it.
+      </description>
+      <arg name="address" type="string"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="signal">
+      <description summary="signal strength, in dBm">
+        Known only while the device is being discovered. Not sent otherwise.
+      </description>
+      <arg name="dbm" type="int"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the adapter forgot the device">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_bluetooth_job_v1" version="1">
+    <description summary="one connect attempt, with any pairing it needs">
+      Ends with exactly one done or failed event, after which the client
+      destroys it. Destroying it first cancels the attempt when it can still
+      be cancelled.
+    </description>
+
+    <enum name="reason">
+      <entry name="rejected" value="0" summary="the passkey was refused, here or on the device"/>
+      <entry name="cancelled" value="1" summary="the user or the device ended it"/>
+      <entry name="unreachable" value="2" summary="the device did not answer"/>
+      <entry name="failed" value="3" summary="anything else; the daemon logs why"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="cancel, or release a finished job"/>
+    </request>
+
+    <event name="done">
+      <description summary="connected"/>
+    </event>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="reason"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_bluetooth_confirm_v1" version="1">
+    <description summary="a passkey awaiting the user's answer">
+      Answer with accept or reject, or destroy it to leave the answer to
+      another client. A client that stops showing the prompt (the user left
+      the page) should reject, so the device is not left waiting.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="leave the answer to another client"/>
+    </request>
+
+    <request name="accept" type="destructor">
+      <description summary="the passkeys match"/>
+    </request>
+
+    <request name="reject" type="destructor">
+      <description summary="the passkeys differ, or the user declined"/>
+    </request>
+
+    <event name="ended">
+      <description summary="settled elsewhere, or the device gave up">
+        The prompt should close. The object receives nothing more, and an
+        answer sent after this is ignored.
+      </description>
+    </event>
+  </interface>
+</protocol>

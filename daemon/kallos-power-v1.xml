@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_power_v1">
+  <description summary="turning the machine off, restarting, sleeping, locking">
+    The power buttons of the overlay, the lock screen and the control CLI.
+    The daemon carries them out through the system's login manager, which
+    decides whether the user may.
+
+    Locking is here because the user reaches it beside the power buttons,
+    and an idle timer reaches it the same way. The daemon starts the locker
+    itself and watches it, so a locker that dies while the session is locked
+    is started again.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_power_v1" version="1">
+    <description summary="the power actions">
+      A global the daemon always advertises.
+
+      An action that works ends the session or suspends the machine, so
+      success has no event. Only failure is reported.
+    </description>
+
+    <enum name="action">
+      <entry name="power_off" value="0" summary="shut the machine down"/>
+      <entry name="reboot" value="1" summary="restart the machine"/>
+      <entry name="sleep" value="2"
+             summary="sleep the way the user chose: suspend, hibernate, hybrid, or suspend then hibernate"/>
+      <entry name="lock" value="3" summary="lock the session"/>
+    </enum>
+
+    <enum name="reason">
+      <entry name="not_allowed" value="0" summary="the login manager refused, for example by policy"/>
+      <entry name="failed" value="1" summary="anything else; the daemon logs why"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global"/>
+    </request>
+
+    <request name="perform">
+      <description summary="carry out an action">
+        Sleep follows the user's sleep setting, so every client's sleep
+        button does the same thing. Locking an already locked session does
+        nothing.
+      </description>
+      <arg name="action" type="uint" enum="action"/>
+    </request>
+
+    <event name="failed">
+      <description summary="an action did not happen">
+        Sent to the client that asked, once per failed request.
+      </description>
+      <arg name="action" type="uint" enum="action"/>
+      <arg name="reason" type="uint" enum="reason"/>
+    </event>
+  </interface>
+</protocol>

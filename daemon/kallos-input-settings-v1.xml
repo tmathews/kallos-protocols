@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_input_settings_v1">
+  <description summary="touchpad, mouse, tablet and gamepad settings">
+    How the user wants their input devices to behave. The daemon owns the
+    input settings file and writes it on a client's behalf, checking each
+    value first, so the file only ever holds what the settings panel could
+    have set. The compositor owns the devices: it binds this protocol and
+    applies every change it hears to each device of the class, live.
+
+    Settings are per class of device, not per device: one set for every
+    touchpad and one for every mouse covers a laptop with a mouse plugged
+    in. A setting the user never changed reports the device's usual
+    default, and the compositor leaves such a device as it is.
+
+    Every setting has a request and an event of its own, because the set is
+    fixed: a new setting is a new version of this protocol.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_input_settings_v1" version="1">
+    <description summary="the input settings">
+      A global every client may bind.
+
+      On bind the daemon sends a touchpad, a mouse and a tablet event, the
+      properties of each, virtual_gamepads, then done. After that it sends
+      what changed, each batch ending with done. A client applies a batch
+      as a whole.
+
+      A setter's result arrives as the matching event. A value outside the
+      range a setter states raises invalid_value on the object it was sent
+      to.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the settings">
+        The objects this global made stay valid but receive nothing more.
+      </description>
+    </request>
+
+    <request name="set_virtual_gamepads">
+      <description summary="give games a virtual copy of each gamepad, or the real ones">
+        On, the compositor keeps the real gamepads to itself and gives games
+        a virtual twin of each, which it can stop feeding while the desktop
+        uses the pad. Off, games get the real gamepads and there are no
+        twins, for a game or tool that talks to the pad itself.
+      </description>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <event name="touchpad">
+      <description summary="the touchpad settings">
+        Sent once, on bind. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_pointer_settings_v1"/>
+    </event>
+
+    <event name="mouse">
+      <description summary="the mouse settings">
+        Sent once, on bind. Its properties follow in the same batch. A
+        mouse has none of the touchpad's own settings.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_pointer_settings_v1"/>
+    </event>
+
+    <event name="tablet">
+      <description summary="the drawing tablet settings">
+        Sent once, on bind. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_tablet_settings_v1"/>
+    </event>
+
+    <event name="virtual_gamepads">
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_pointer_settings_v1" version="1">
+    <description summary="the settings of one class of pointer">
+      Either the touchpad's or the mouse's settings. The settings marked as
+      the touchpad's are neither sent nor accepted for the mouse: setting
+      one there raises touchpad_only.
+    </description>
+
+    <enum name="error">
+      <entry name="invalid_value" value="0" summary="a value outside its stated range"/>
+      <entry name="touchpad_only" value="1" summary="a touchpad setting sent for the mouse"/>
+    </enum>
+
+    <enum name="accel_profile">
+      <entry name="adaptive" value="0" summary="faster movement goes further"/>
+      <entry name="flat" value="1" summary="the same distance whatever the speed"/>
+    </enum>
+
+    <enum name="button_map">
+      <entry name="lrm" value="0" summary="one, two and three fingers are left, right and middle"/>
+      <entry name="lmr" value="1" summary="one, two and three fingers are left, middle and right"/>
+    </enum>
+
+    <enum name="click_method">
+      <entry name="default" value="0" summary="whatever the touchpad does by itself"/>
+      <entry name="areas" value="1" summary="where the pad is pressed picks the button"/>
+      <entry name="clickfinger" value="2" summary="how many fingers press picks the button"/>
+      <entry name="none" value="3" summary="pressing gives no button"/>
+    </enum>
+
+    <enum name="scroll_method">
+      <entry name="two_finger" value="0"/>
+      <entry name="edge" value="1" summary="one finger along the pad's edge"/>
+      <entry name="none" value="2"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this class"/>
+    </request>
+
+    <request name="set_natural_scroll">
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_accel_profile">
+      <arg name="profile" type="uint" enum="accel_profile"/>
+    </request>
+
+    <request name="set_accel_speed">
+      <arg name="speed" type="int" summary="thousandths, -1000 (slowest) to 1000 (fastest)"/>
+    </request>
+
+    <request name="set_left_handed">
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_middle_emulation">
+      <description summary="left and right pressed together as middle"/>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_tap">
+      <description summary="a tap is a click (the touchpad's)"/>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_tap_button_map">
+      <description summary="which button a tap of so many fingers is (the touchpad's)"/>
+      <arg name="map" type="uint" enum="button_map"/>
+    </request>
+
+    <request name="set_tap_drag">
+      <description summary="tap, then touch and move, drags (the touchpad's)"/>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_click_method">
+      <description summary="how a press picks its button (the touchpad's)"/>
+      <arg name="method" type="uint" enum="click_method"/>
+    </request>
+
+    <request name="set_clickfinger_button_map">
+      <description summary="which button a press of so many fingers is (the touchpad's)"/>
+      <arg name="map" type="uint" enum="button_map"/>
+    </request>
+
+    <request name="set_disable_while_typing">
+      <description summary="ignore the touchpad while keys are typed (the touchpad's)">
+        Off unless the user turns it on, unlike the device's own default:
+        it freezes the touchpad with nothing on screen to say why, and some
+        laptops count an external keyboard as the built-in one.
+      </description>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_scroll_method">
+      <description summary="how a touchpad scrolls (the touchpad's)"/>
+      <arg name="method" type="uint" enum="scroll_method"/>
+    </request>
+
+    <request name="set_disable_with_mouse">
+      <description summary="ignore the touchpad while a mouse is plugged in (the touchpad's)"/>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <event name="natural_scroll">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="accel_profile">
+      <arg name="profile" type="uint" enum="accel_profile"/>
+    </event>
+    <event name="accel_speed">
+      <arg name="speed" type="int" summary="thousandths, -1000 to 1000"/>
+    </event>
+    <event name="left_handed">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="middle_emulation">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="tap">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="tap_button_map">
+      <arg name="map" type="uint" enum="button_map"/>
+    </event>
+    <event name="tap_drag">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="click_method">
+      <arg name="method" type="uint" enum="click_method"/>
+    </event>
+    <event name="clickfinger_button_map">
+      <arg name="map" type="uint" enum="button_map"/>
+    </event>
+    <event name="disable_while_typing">
+      <arg name="enabled" type="uint"/>
+    </event>
+    <event name="scroll_method">
+      <arg name="method" type="uint" enum="scroll_method"/>
+    </event>
+    <event name="disable_with_mouse">
+      <arg name="enabled" type="uint"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_tablet_settings_v1" version="1">
+    <description summary="the drawing tablet settings">
+      Where a tablet's surface lands on the desktop, and how it is turned.
+      One set covers every tablet.
+    </description>
+
+    <enum name="error">
+      <entry name="invalid_value" value="0" summary="a value outside its stated range"/>
+    </enum>
+
+    <enum name="rotation">
+      <entry name="none" value="0"/>
+      <entry name="cw90" value="90" summary="a quarter turn clockwise"/>
+      <entry name="cw180" value="180"/>
+      <entry name="cw270" value="270"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the tablet settings"/>
+    </request>
+
+    <request name="map_to_desktop">
+      <description summary="the tablet covers every display (the default)"/>
+    </request>
+
+    <request name="map_to_output">
+      <description summary="the tablet covers one display">
+        name is a piece of the display's make, model and serial, matched in
+        any case, or its connector (DP-3). A display that is not there
+        falls back to the whole desktop. A name holding a # or a line break
+        raises invalid_value, since the settings file cannot hold one; send
+        the part before it.
+      </description>
+      <arg name="name" type="string"/>
+    </request>
+
+    <request name="map_to_area">
+      <description summary="the tablet covers a rectangle of the desktop">
+        In layout pixels: across displays, or a part of one, for a tablet
+        with no screen of its own. A zero width or height raises
+        invalid_value.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </request>
+
+    <request name="set_keep_aspect">
+      <description summary="trim the tablet's area to the target's shape">
+        So a circle drawn stays a circle, at the cost of a strip of the
+        tablet that reaches nothing.
+      </description>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_rotation">
+      <arg name="rotation" type="uint" enum="rotation"/>
+    </request>
+
+    <event name="map_desktop">
+      <description summary="mapped to every display"/>
+    </event>
+
+    <event name="map_output">
+      <description summary="mapped to one display, by the name it was given"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="map_area">
+      <description summary="mapped to a rectangle of the desktop"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </event>
+
+    <event name="keep_aspect">
+      <arg name="enabled" type="uint"/>
+    </event>
+
+    <event name="rotation">
+      <arg name="rotation" type="uint" enum="rotation"/>
+    </event>
+  </interface>
+</protocol>

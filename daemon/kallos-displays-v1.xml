@@ -1,0 +1,605 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_displays_v1">
+  <description summary="monitors, their arrangement, named modes and GPUs">
+    The machine's monitors as the desktop sees them, for the Displays
+    settings and the control CLI, and the compositor's half of keeping them
+    that way.
+
+    The daemon sits between the two for three reasons. A change made here
+    is saved into the displays file, under the named mode in force, so it
+    survives a login; the compositor only applies settings. A new
+    resolution is a trial the daemon reverts on a deadline, so a monitor
+    left black by a setting it cannot show comes back even when the
+    settings window is gone. And the GPUs (their roles, who holds them,
+    safe removal of an external one) are read from the system, which the
+    compositor does not own.
+
+    Tools that only want the live outputs (a monitor-layout tool, a
+    profile switcher) can still use the compositor's output-management
+    protocol. What they change there is not saved.
+
+    A named mode is a name the user gives to a set of monitor settings
+    ("docked", "presenting"). Every monitor follows the mode in force, and
+    a monitor the mode does not mention takes the default mode's settings.
+    The default mode always exists. A resolution is a monitor's size and
+    refresh rate.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_displays_v1" version="1">
+    <description summary="the monitors, the named modes and the GPUs">
+      A global every client may bind.
+
+      On bind the daemon sends an event for each output, named mode and GPU
+      it knows, then done. After that it sends changes as they happen, each
+      batch ending with done. A client applies a batch as a whole.
+
+      The outputs come from the compositor. Without one there are none.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the displays">
+        The objects this global made stay valid but receive nothing more;
+        the client should destroy them too.
+      </description>
+    </request>
+
+    <request name="create_mode">
+      <description summary="save what is on screen as a new named mode">
+        Every connected monitor's settings, as they are now, become the
+        named mode. It does not switch to it; apply the new mode object for
+        that. The new mode arrives as a mode event before the result's done.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="name" type="string" summary="one word, not taken"/>
+    </request>
+
+    <event name="output">
+      <description summary="a monitor is connected">
+        A new output object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_display_output_v1"/>
+    </event>
+
+    <event name="mode">
+      <description summary="a named mode exists">
+        A new named mode object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_display_mode_v1"/>
+    </event>
+
+    <event name="gpu">
+      <description summary="a GPU is present">
+        A new GPU object. Its properties follow in the same batch. GPUs are
+        sent before the outputs that name them.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_display_gpu_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_displays_result_v1" version="1">
+    <description summary="the outcome of one change">
+      Ends with exactly one done or failed event, after which the client
+      destroys it. These changes are quick; the object exists so that a
+      failure has a reason a client can show.
+    </description>
+
+    <enum name="reason">
+      <entry name="invalid_name" value="0" summary="a mode name must be one word"/>
+      <entry name="name_taken" value="1" summary="a mode by that name exists"/>
+      <entry name="default_mode" value="2" summary="the default mode cannot be deleted"/>
+      <entry name="no_compositor" value="3" summary="no compositor is connected to apply it"/>
+      <entry name="boot_gpu" value="4" summary="the desktop renders on the boot GPU, so it must drive displays"/>
+      <entry name="not_saved" value="5" summary="applied, but the displays file could not be written"/>
+      <entry name="failed" value="6" summary="anything else; the message says what"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release a finished result"/>
+    </request>
+
+    <event name="done">
+      <description summary="the change took"/>
+    </event>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="reason"/>
+      <arg name="message" type="string" summary="detail for the log or a toast, may be empty"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_output_v1" version="1">
+    <description summary="one connected monitor">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property; later ones carry what changed.
+
+      Changing the scale, position or rotation saves it into the named mode
+      in force at once. A resolution is a trial and is saved only when kept.
+      Turning a monitor on or off is not saved: the displays file has no
+      setting for it.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="enabled" value="1" summary="on, and part of the desktop"/>
+      <entry name="primary" value="2" summary="the monitor the desktop treats as the main one"/>
+      <entry name="behind" value="4" summary="its GPU is not finishing frames in time at this resolution"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this monitor"/>
+    </request>
+
+    <request name="set_enabled">
+      <description summary="turn the monitor on or off">
+        Its windows move to the monitors still on.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="enabled" type="uint" summary="1 for on, 0 for off"/>
+    </request>
+
+    <request name="set_scale">
+      <description summary="how large the desktop is on this monitor">
+        In 120ths, as the fractional-scale protocol counts, so 150 is 1.25.
+        From 60 to 480.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="scale" type="uint"/>
+    </request>
+
+    <request name="set_position">
+      <description summary="where the monitor sits in the arrangement">
+        The top left corner in the layout, in logical pixels. The compositor
+        moves the arrangement so it starts at the origin, then the daemon
+        saves where every monitor ended up, not only this one: a monitor
+        without a saved place would be placed over another on its next
+        connection.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </request>
+
+    <request name="set_transform">
+      <description summary="rotate or flip the monitor"/>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="transform" type="uint" summary="a wl_output transform"/>
+    </request>
+
+    <request name="try_resolution">
+      <description summary="show a resolution, to be kept or reverted">
+        Applies it and starts a trial. A resolution the monitor cannot show
+        leaves it black, so it is never saved until the user keeps it. A
+        second trial on the same monitor restarts the deadline, and
+        reverting goes back to the resolution before the first.
+      </description>
+      <arg name="trial" type="new_id" interface="kallos_display_trial_v1"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+    </request>
+
+    <event name="connector">
+      <description summary="the port the monitor is plugged into">
+        As the kernel names it, such as DP-3. It can change when the monitor
+        moves to another port; the identity does not.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="identity">
+      <description summary="what the monitor is">
+        From its EDID. The displays file matches a monitor by these, so its
+        settings follow it from port to port. Any of them may be empty.
+      </description>
+      <arg name="make" type="string"/>
+      <arg name="model" type="string"/>
+      <arg name="serial" type="string"/>
+    </event>
+
+    <event name="gpu">
+      <description summary="the GPU driving it">
+        Null for a nested or virtual output.
+      </description>
+      <arg name="gpu" type="object" interface="kallos_display_gpu_v1" allow-null="true"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="resolution">
+      <description summary="the resolution it shows now"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+    </event>
+
+    <event name="available">
+      <description summary="one resolution the monitor offers">
+        A batch with any available event carries every one of them, and
+        replaces the list from before.
+      </description>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+    </event>
+
+    <event name="scale">
+      <arg name="scale" type="uint" summary="in 120ths"/>
+    </event>
+
+    <event name="arrangement">
+      <description summary="where the monitor sits, and its size there">
+        Its box in the layout, after scale and rotation. Not sent while the
+        monitor is off, nor by a compositor that does not report it; a
+        missing arrangement is not the same as one at the origin.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="uint" summary="logical pixels"/>
+      <arg name="height" type="uint" summary="logical pixels"/>
+      <arg name="transform" type="uint" summary="a wl_output transform"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the monitor was disconnected">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_trial_v1" version="1">
+    <description summary="a resolution waiting to be kept">
+      Sent deadline at once. Keep saves the resolution into the named mode
+      in force. Revert, the deadline passing, or destroying the object
+      without keeping puts the previous resolution back: a settings window
+      that closed or crashed must not leave a monitor black.
+    </description>
+
+    <request name="keep" type="destructor">
+      <description summary="save the resolution"/>
+    </request>
+
+    <request name="revert" type="destructor">
+      <description summary="put the previous resolution back"/>
+    </request>
+
+    <event name="deadline">
+      <arg name="seconds" type="uint" summary="left to keep it"/>
+    </event>
+
+    <event name="failed">
+      <description summary="the trial is over without a keep">
+        The resolution could not be applied, or it was reverted. The client
+        destroys the object.
+      </description>
+      <arg name="reason" type="uint" enum="kallos_displays_result_v1.reason"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_mode_v1" version="1">
+    <description summary="one named mode">
+      Properties arrive as events, each batch ending with the global's done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this mode"/>
+    </request>
+
+    <request name="apply">
+      <description summary="switch every monitor to this mode">
+        The next login starts in it too.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+    </request>
+
+    <request name="save">
+      <description summary="replace this mode with what is on screen"/>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+    </request>
+
+    <request name="delete">
+      <description summary="remove this mode from every monitor">
+        Fails with default_mode for the default. Deleting the mode in force
+        switches to the default.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+    </request>
+
+    <event name="name">
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="current">
+      <description summary="whether this is the mode in force">
+        Exactly one mode is current.
+      </description>
+      <arg name="current" type="uint" summary="1 for yes"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the mode was deleted">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_gpu_v1" version="1">
+    <description summary="one GPU">
+      Properties arrive as events, each batch ending with the global's done.
+
+      A GPU drives displays unless the user made it compute only; then the
+      compositor never opens it, and monitors on it stay dark. An external
+      GPU (behind Thunderbolt or USB4) is unplugged safely only after a
+      disconnect, because a card that vanishes while a process holds it can
+      wedge the driver until a reboot.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="boot" value="1" summary="the firmware's boot GPU; the desktop renders on it"/>
+      <entry name="external" value="2" summary="hot-pluggable, so disconnect applies"/>
+      <entry name="compute" value="4" summary="compute only: it drives no displays"/>
+      <entry name="compositor" value="8" summary="the compositor has it open"/>
+      <entry name="disconnecting" value="16" summary="a disconnect waits for its holders to let go"/>
+      <entry name="removed" value="32" summary="removed from the system and safe to unplug"/>
+    </enum>
+
+    <enum name="role">
+      <entry name="displays" value="0" summary="drives monitors"/>
+      <entry name="compute" value="1" summary="drives no monitors; left to other programs"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this GPU"/>
+    </request>
+
+    <request name="set_role">
+      <description summary="drive displays, or leave it to compute">
+        Saved, and the compositor opens or releases the GPU to match. Fails
+        with boot_gpu for the boot GPU.
+      </description>
+      <arg name="result" type="new_id" interface="kallos_displays_result_v1"/>
+      <arg name="role" type="uint" enum="role"/>
+    </request>
+
+    <request name="disconnect">
+      <description summary="make an external GPU safe to unplug">
+        The compositor lets go of it and its monitors turn off. The daemon
+        waits for every other holder to close it, then removes it from the
+        system while it can still answer. The job is done when the GPU has
+        the removed flag. Only replugging it undoes this.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_display_gpu_job_v1"/>
+    </request>
+
+    <event name="node">
+      <description summary="the card's device name, such as card0">
+        Empty once removed: the card no longer has one.
+      </description>
+      <arg name="node" type="string"/>
+    </event>
+
+    <event name="name">
+      <description summary="the marketing name, such as GeForce RTX 3090"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="holder">
+      <description summary="another program that has the card open">
+        A batch with any holder event, or with no_holders, carries the whole
+        list and replaces the one from before. Reported only for an
+        external or compute-only GPU, the ones where it matters.
+      </description>
+      <arg name="program" type="string"/>
+    </event>
+
+    <event name="no_holders">
+      <description summary="nothing else has the card open"/>
+    </event>
+
+    <event name="dark_monitor">
+      <description summary="a monitor plugged into this compute-only GPU">
+        Connected, but dark. A batch with any dark_monitor event carries
+        every one of them for this GPU.
+      </description>
+      <arg name="connector" type="string"/>
+      <arg name="name" type="string" summary="from its EDID, may be empty"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the GPU is no longer present">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_gpu_job_v1" version="1">
+    <description summary="one disconnect of an external GPU">
+      Ends with exactly one done or failed event, after which the client
+      destroys it. Destroying it first does not stop the disconnect: the
+      compositor has already let go.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following, or release a finished job"/>
+    </request>
+
+    <event name="done">
+      <description summary="removed: safe to unplug"/>
+    </event>
+
+    <event name="failed">
+      <description summary="it could not be removed">
+        Most often a program still held it after the wait. The GPU's holder
+        events say which.
+      </description>
+      <arg name="message" type="string"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_backend_v1" version="1">
+    <description summary="the compositor's side of the displays">
+      Bound once by the compositor, on the connection the daemon hands it
+      at launch; no other client sees this global. The compositor reports
+      its outputs here, and the daemon tells it what to apply.
+
+      Only the compositor may report outputs, so a test client or a nested
+      compositor cannot replace the real inventory.
+
+      On bind the daemon sends apply_mode with the mode in force, so a
+      compositor that restarted applies the right arrangement.
+    </description>
+
+    <enum name="error">
+      <entry name="already_bound" value="0" summary="the global was bound twice"/>
+    </enum>
+
+    <enum name="reload">
+      <entry name="displays" value="0" summary="re-read the displays file and apply the mode in force"/>
+      <entry name="displays_quiet" value="1" summary="re-read the displays file only"/>
+      <entry name="input" value="2" summary="re-read the input settings and apply them to every pointer"/>
+      <entry name="gpus" value="3" summary="open or release GPUs to match their roles"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop reporting">
+        Every output it reported goes away with it.
+      </description>
+    </request>
+
+    <request name="output">
+      <description summary="report a new output">
+        Its properties follow as requests on the new object, ending with
+        commit.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_display_backend_output_v1"/>
+    </request>
+
+    <event name="apply_mode">
+      <description summary="switch every output to this named mode">
+        The compositor reads what it means from the displays file.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="reload">
+      <description summary="re-read a settings file">
+        Sent after the daemon writes one, or after a reload the user asked
+        for. Quiet reloads follow the daemon's own saves: applying the mode
+        again would undo a live change the user has not kept yet.
+      </description>
+      <arg name="what" type="uint" enum="reload"/>
+    </event>
+
+    <event name="release_gpu">
+      <description summary="let go of an external GPU">
+        Turn off its outputs (their windows move to the others) and close
+        every handle on the card. The daemon then removes the card.
+      </description>
+      <arg name="node" type="string" summary="the card's device name, such as card1"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_display_backend_output_v1" version="1">
+    <description summary="one output, as the compositor reports it">
+      The compositor sends the properties and then commit, first in full
+      and later with what changed. It destroys the object when the output
+      goes away.
+
+      The daemon asks for changes with set events and then apply; the
+      compositor applies them together, then reports the result as usual.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="the output is gone"/>
+    </request>
+
+    <request name="identity">
+      <arg name="connector" type="string"/>
+      <arg name="make" type="string"/>
+      <arg name="model" type="string"/>
+      <arg name="serial" type="string"/>
+    </request>
+
+    <request name="state">
+      <arg name="enabled" type="uint"/>
+      <arg name="primary" type="uint"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+      <arg name="scale" type="uint" summary="in 120ths"/>
+    </request>
+
+    <request name="available">
+      <description summary="one resolution the output offers">
+        A commit after any available request replaces the whole list.
+      </description>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+    </request>
+
+    <request name="arrangement">
+      <description summary="the output's box in the layout">
+        After scale and rotation. Not sent while the output is off.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="transform" type="uint" summary="a wl_output transform"/>
+    </request>
+
+    <request name="commit">
+      <description summary="the end of a report"/>
+    </request>
+
+    <request name="pace">
+      <description summary="one second of animation on this output">
+        Sent once a second while the output animates: the frames presented,
+        and how many missed a refresh because the GPU was still drawing.
+        The daemon judges whether the GPU keeps up at this resolution and
+        tells the user once; the compositor only measures.
+      </description>
+      <arg name="frames" type="uint"/>
+      <arg name="late" type="uint"/>
+    </request>
+
+    <event name="set_enabled">
+      <arg name="enabled" type="uint"/>
+    </event>
+
+    <event name="set_scale">
+      <arg name="scale" type="uint" summary="in 120ths"/>
+    </event>
+
+    <event name="set_resolution">
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="in millihertz"/>
+    </event>
+
+    <event name="set_position">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </event>
+
+    <event name="set_transform">
+      <arg name="transform" type="uint" summary="a wl_output transform"/>
+    </event>
+
+    <event name="apply">
+      <description summary="apply the set events before this one together"/>
+    </event>
+  </interface>
+</protocol>

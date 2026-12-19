@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_storage_v1">
+  <description summary="drives, the volumes on them, mounting">
+    The machine's drives and the filesystems on them, for the Storage
+    settings, with mounting and unmounting. The daemon reads them from the
+    system's disk service.
+
+    A drive is an object, and each volume is an object made by its drive,
+    so a client groups volumes under the drive they live on. An unlocked
+    encrypted volume belongs to the drive its encrypted partition is on.
+
+    Mounting can take seconds and can be refused, so it is a job object that
+    ends in done or failed. The disk service's refusal text is passed on,
+    because a policy denial is something the user needs to read.
+
+    Sizes are bytes, split in two because the wire has no 64-bit integer.
+    The client formats them.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_storage_v1" version="1">
+    <description summary="the drives">
+      A global the daemon advertises while the disk service is reachable.
+
+      On bind the daemon sends a drive event for each drive, with each
+      drive's volumes, then done. After that it sends changes as they
+      happen (a drive plugged in, a volume mounted), each batch ending with
+      done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following storage">
+        The drive and volume objects stay valid but receive nothing more;
+        the client should destroy them too.
+      </description>
+    </request>
+
+    <request name="refresh">
+      <description summary="read free space again">
+        Free space changes with every file written, and nothing tells the
+        daemon when. A client asks for it when it shows the volumes.
+      </description>
+    </request>
+
+    <event name="drive">
+      <description summary="a drive is present">
+        A new drive object. Its properties and volumes follow in the same
+        batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_storage_drive_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_storage_drive_v1" version="1">
+    <description summary="one physical drive">
+      Properties arrive as events, each batch ending with the global's done.
+      Properties the drive does not report are not sent.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="removable" value="1" summary="USB or otherwise removable; its volumes are too"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this drive"/>
+    </request>
+
+    <event name="model">
+      <description summary="the drive's model name"/>
+      <arg name="model" type="string"/>
+    </event>
+
+    <event name="size">
+      <description summary="the drive's capacity in bytes"/>
+      <arg name="bytes_hi" type="uint"/>
+      <arg name="bytes_lo" type="uint"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="serial">
+      <arg name="serial" type="string"/>
+    </event>
+
+    <event name="firmware">
+      <description summary="the firmware revision"/>
+      <arg name="firmware" type="string"/>
+    </event>
+
+    <event name="bus">
+      <description summary="how it is attached, such as nvme or usb"/>
+      <arg name="bus" type="string"/>
+    </event>
+
+    <event name="rotation">
+      <description summary="spinning or solid state">
+        The disc's speed in revolutions per minute, or 0 for a solid-state
+        drive.
+      </description>
+      <arg name="rpm" type="uint"/>
+    </event>
+
+    <event name="temperature">
+      <description summary="the drive's temperature in degrees Celsius"/>
+      <arg name="celsius" type="int"/>
+    </event>
+
+    <event name="powered_on">
+      <description summary="hours the drive has been powered on"/>
+      <arg name="hours" type="uint"/>
+    </event>
+
+    <event name="volume">
+      <description summary="a volume on this drive">
+        A new volume object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_storage_volume_v1"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the drive was removed">
+        Its volumes receive gone first. The object receives nothing more;
+        the client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_storage_volume_v1" version="1">
+    <description summary="one filesystem or partition">
+      Properties arrive as events, each batch ending with the global's done.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="mountable" value="1" summary="it has a filesystem the disk service can mount"/>
+      <entry name="mounted" value="2" summary="mounted now"/>
+      <entry name="read_only" value="4" summary="cannot be written"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this volume"/>
+    </request>
+
+    <request name="mount">
+      <description summary="mount the volume">
+        Where it goes is the disk service's choice. It arrives as mount_point
+        before the job's done.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_storage_job_v1"/>
+    </request>
+
+    <request name="unmount">
+      <arg name="job" type="new_id" interface="kallos_storage_job_v1"/>
+    </request>
+
+    <event name="name">
+      <description summary="the filesystem label, or the device name without one"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="device">
+      <description summary="the kernel's name for the block device">
+        Such as sdb1, for the control CLI to name the volume by.
+      </description>
+      <arg name="device" type="string"/>
+    </event>
+
+    <event name="partition_name">
+      <description summary="the partition's own name, when it has one"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="filesystem">
+      <description summary="the filesystem type, such as ext4 or crypto_LUKS">
+        Empty when there is none.
+      </description>
+      <arg name="type" type="string"/>
+    </event>
+
+    <event name="size">
+      <description summary="the volume's size in bytes"/>
+      <arg name="bytes_hi" type="uint"/>
+      <arg name="bytes_lo" type="uint"/>
+    </event>
+
+    <event name="free">
+      <description summary="free space in bytes">
+        Sent only while mounted, and refreshed on refresh or a mount.
+      </description>
+      <arg name="bytes_hi" type="uint"/>
+      <arg name="bytes_lo" type="uint"/>
+    </event>
+
+    <event name="mount_point">
+      <description summary="where it is mounted">
+        Empty when it is not.
+      </description>
+      <arg name="path" type="string"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the volume no longer exists">
+        The object receives nothing more; the client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_storage_job_v1" version="1">
+    <description summary="one mount or unmount">
+      Ends with exactly one done or failed event, after which the client
+      destroys it. Destroying it first does not stop the disk service.
+    </description>
+
+    <enum name="reason">
+      <entry name="not_allowed" value="0" summary="refused by policy"/>
+      <entry name="busy" value="1" summary="files on it are in use"/>
+      <entry name="failed" value="2" summary="anything else"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the job"/>
+    </request>
+
+    <event name="done">
+      <description summary="mounted or unmounted"/>
+    </event>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="reason"/>
+      <arg name="message" type="string" summary="the disk service's own text, for the user"/>
+    </event>
+  </interface>
+</protocol>

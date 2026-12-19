@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_media_v1">
+  <description summary="what is playing now, its cover, and the transport">
+    The track the overlay's music view and the status bar show, and the
+    play, pause, next and previous controls the media keys and the overlay
+    send. The daemon follows the media players on the session bus and picks
+    one: a playing player over a paused one over a stopped one. A client
+    sees only that one, so every view shows the same track.
+
+    The cover is fetched and decoded once by the daemon and handed to each
+    client as shared memory, so no client does network work or image
+    decoding of its own.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_media_v1" version="1">
+    <description summary="the player the daemon picked">
+      A global the daemon always advertises, whether or not a player runs.
+
+      On bind the daemon sends state, and when a player is present its
+      title, artist and cover, then done. After that it sends changes as
+      they happen, each batch ending with done. A client applies a batch as
+      a whole.
+    </description>
+
+    <enum name="state">
+      <entry name="none" value="0" summary="no player is running"/>
+      <entry name="playing" value="1"/>
+      <entry name="paused" value="2"/>
+      <entry name="stopped" value="3"/>
+    </enum>
+
+    <enum name="control">
+      <entry name="play_pause" value="0" summary="play when paused or stopped, pause when playing"/>
+      <entry name="next" value="1" summary="the next track"/>
+      <entry name="previous" value="2" summary="the previous track"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following media"/>
+    </request>
+
+    <request name="control">
+      <description summary="send a transport control to the player">
+        Goes to the player shown. With none running, it is ignored. The
+        result arrives as state and track events.
+      </description>
+      <arg name="control" type="uint" enum="control"/>
+    </request>
+
+    <event name="state">
+      <description summary="the player's state">
+        With none, title, artist and cover are cleared and not sent again
+        until a player appears.
+      </description>
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="title">
+      <description summary="the track's title; empty when unknown"/>
+      <arg name="title" type="string"/>
+    </event>
+
+    <event name="artist">
+      <description summary="the track's artists, joined; empty when unknown"/>
+      <arg name="artist" type="string"/>
+    </event>
+
+    <event name="cover">
+      <description summary="the track's cover, decoded">
+        Premultiplied ARGB, 8 bits a channel, in the byte order of the
+        Wayland shared-memory format argb8888 (blue first in memory). The
+        file holds height rows of stride bytes. It is sealed, so map it
+        read-only. The daemon caps a cover at 4096 pixels a side.
+
+        Sent when the cover changes, after the fetch finishes, so it may
+        follow the track's title by a moment.
+      </description>
+      <arg name="pixels" type="fd"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="stride" type="uint"/>
+    </event>
+
+    <event name="no_cover">
+      <description summary="the track has no cover, or it could not be fetched">
+        A client drops the cover it shows.
+      </description>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+</protocol>

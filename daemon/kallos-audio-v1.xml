@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_audio_v1">
+  <description summary="sound: devices, the apps using them, and their levels">
+    The daemon's view of the sound server, for the status bar, the overlay's
+    Audio settings and the control CLI. The daemon holds the one connection
+    to the sound server; a client needs none of its own.
+
+    Devices, app streams and switched-off sides of sound cards are objects
+    of their own, made by the daemon and kept current until they go away.
+    A client acts on each through its object.
+
+    The status bar's level is the default output's volume and mute, read
+    from that device's object. There is no separate summary of it.
+
+    Volumes are whole percents, 100 being the device's normal level. The
+    daemon accepts up to 150 for quiet sources and clamps anything above.
+
+    Changes are applied by the sound server's own thread, a moment later.
+    The result arrives as the object's events, which is also how a client
+    learns that a change did not take.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_audio_v1" version="1">
+    <description summary="the sound server's devices and streams">
+      A global the daemon advertises while it is connected to the sound
+      server, and withdraws when that connection is lost.
+
+      On bind the daemon sends a device, stream or disabled event for each
+      thing it knows, then done. After that it sends changes as they
+      happen, each batch ending with done. A client applies a batch as a
+      whole.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following sound">
+        The objects this global made stay valid but receive nothing more;
+        the client should destroy them too.
+      </description>
+    </request>
+
+    <event name="device">
+      <description summary="an output or input device appeared">
+        A new device object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_audio_device_v1"/>
+    </event>
+
+    <event name="stream">
+      <description summary="an app started playing or recording">
+        A new stream object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_audio_stream_v1"/>
+    </event>
+
+    <event name="disabled">
+      <description summary="a side of a sound card is switched off here">
+        A new disabled object. Its properties follow in the same batch.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_audio_disabled_v1"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_audio_device_v1" version="1">
+    <description summary="one output or input device">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property; later ones carry what changed.
+    </description>
+
+    <enum name="direction">
+      <entry name="output" value="0" summary="plays sound (speakers, headphones)"/>
+      <entry name="input" value="1" summary="records sound (microphones)"/>
+    </enum>
+
+    <enum name="flags" bitfield="true">
+      <entry name="default" value="1" summary="new apps of this direction use it"/>
+      <entry name="muted" value="2" summary="muted"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this device"/>
+    </request>
+
+    <request name="set_default">
+      <description summary="make this the default for its direction">
+        Apps that follow the default move to it. The default flag moves in
+        the next batch.
+      </description>
+    </request>
+
+    <request name="set_volume">
+      <arg name="percent" type="uint" summary="0 to 150; 100 is normal"/>
+    </request>
+
+    <request name="set_muted">
+      <arg name="muted" type="uint" summary="1 to mute, 0 to unmute"/>
+    </request>
+
+    <request name="disable">
+      <description summary="take this device away from every app">
+        Switches the device's sound card to a profile without this side,
+        keeping the other side as it is. Disabling an output on a card that
+        also records keeps the microphone. The device receives gone and a
+        disabled object takes its place, so the user can turn it back on.
+        The daemon remembers it across logins. When the card has no such
+        profile, nothing changes and the daemon logs why.
+      </description>
+    </request>
+
+    <event name="direction">
+      <description summary="output or input; sent once"/>
+      <arg name="direction" type="uint" enum="direction"/>
+    </event>
+
+    <event name="name">
+      <description summary="the sound server's name for the device">
+        Stable across logins, so the control CLI and scripts can name a
+        device by it. Not meant to be shown.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="description">
+      <description summary="the device's name as shown to the user"/>
+      <arg name="description" type="string"/>
+    </event>
+
+    <event name="volume">
+      <arg name="percent" type="uint"/>
+    </event>
+
+    <event name="flags">
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the device was unplugged or disabled">
+        The object receives nothing more. The client destroys it. Streams
+        that were on it move, and say so with their own device event.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_audio_stream_v1" version="1">
+    <description summary="one app playing or recording">
+      Properties arrive as events, each batch ending with the global's done.
+      The first batch carries every property; later ones carry what changed.
+    </description>
+
+    <enum name="kind">
+      <entry name="playback" value="0" summary="an app playing to an output"/>
+      <entry name="recording" value="1" summary="an app recording from an input"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this stream"/>
+    </request>
+
+    <request name="set_volume">
+      <arg name="percent" type="uint" summary="0 to 150; 100 is normal"/>
+    </request>
+
+    <request name="set_muted">
+      <arg name="muted" type="uint" summary="1 to mute, 0 to unmute"/>
+    </request>
+
+    <request name="move">
+      <description summary="send this stream to another device">
+        The device must be of the stream's direction: an output for
+        playback, an input for recording. One of the wrong direction is
+        ignored.
+      </description>
+      <arg name="device" type="object" interface="kallos_audio_device_v1"/>
+    </request>
+
+    <event name="kind">
+      <description summary="playback or recording; sent once"/>
+      <arg name="kind" type="uint" enum="kind"/>
+    </event>
+
+    <event name="app">
+      <description summary="the app's name, as it reports it"/>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="media">
+      <description summary="what it is playing or recording">
+        The stream's own title (a track, a call). Empty when it gives none.
+      </description>
+      <arg name="media" type="string"/>
+    </event>
+
+    <event name="icon">
+      <description summary="the app's icon name; empty when it gives none"/>
+      <arg name="icon" type="string"/>
+    </event>
+
+    <event name="binary">
+      <description summary="the program's file name; empty when unknown">
+        To find the app, and its icon, when it reports neither.
+      </description>
+      <arg name="binary" type="string"/>
+    </event>
+
+    <event name="device">
+      <description summary="the device the stream is on">
+        Null while it is on none, between a device going and the stream
+        moving.
+      </description>
+      <arg name="device" type="object" interface="kallos_audio_device_v1" allow-null="true"/>
+    </event>
+
+    <event name="volume">
+      <arg name="percent" type="uint"/>
+    </event>
+
+    <event name="muted">
+      <arg name="muted" type="uint" summary="1 when muted"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the app stopped playing or recording">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_audio_disabled_v1" version="1">
+    <description summary="one side of a sound card switched off here">
+      A device disabled through this protocol, kept so the user can turn it
+      back on. A side switched off some other way is not listed.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following this side"/>
+    </request>
+
+    <request name="enable">
+      <description summary="turn the side back on">
+        Restores the card's profile from before it was disabled, or the best
+        one with this side when that profile is gone. The object receives
+        gone and the device comes back as a new device object.
+      </description>
+    </request>
+
+    <event name="direction">
+      <description summary="which side is off; sent once"/>
+      <arg name="direction" type="uint" enum="kallos_audio_device_v1.direction"/>
+    </event>
+
+    <event name="card">
+      <description summary="the sound server's name for the card">
+        Stable across logins, for the control CLI. Not meant to be shown.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="description">
+      <description summary="the card's name as shown to the user"/>
+      <arg name="description" type="string"/>
+    </event>
+
+    <event name="gone">
+      <description summary="the side is on again, or the card is gone">
+        The object receives nothing more. The client destroys it.
+      </description>
+    </event>
+  </interface>
+</protocol>

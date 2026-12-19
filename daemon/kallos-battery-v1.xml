@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_battery_v1">
+  <description summary="the machine's battery charge">
+    The charge the status bar shows. The daemon reads it from the kernel and
+    reports changes, so a client polls nothing.
+
+    A machine with several batteries reports one charge, their mean, the
+    way the status bar shows it.
+
+    This is apart from the power actions because it has other readers and
+    exists only on some machines: the global is absent on a desktop, which
+    tells a client to show no battery at all.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_battery_v1" version="1">
+    <description summary="the battery charge">
+      A global the daemon advertises while the machine has a battery, and
+      withdraws when the last one is removed.
+
+      On bind the daemon sends every property, then done. After that it
+      sends changes, each batch ending with done.
+    </description>
+
+    <enum name="state">
+      <entry name="discharging" value="0" summary="running on the battery"/>
+      <entry name="charging" value="1" summary="plugged in and charging"/>
+      <entry name="full" value="2" summary="plugged in and not charging"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the battery"/>
+    </request>
+
+    <event name="percent">
+      <description summary="the charge, from 0 to 100"/>
+      <arg name="percent" type="uint"/>
+    </event>
+
+    <event name="state">
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="done">
+      <description summary="the end of a batch of changes"/>
+    </event>
+  </interface>
+</protocol>

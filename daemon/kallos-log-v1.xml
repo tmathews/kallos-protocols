@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_log_v1">
+  <description summary="changing log thresholds while programs run">
+    Every program in the suite logs to the journal by category, at
+    thresholds it takes from its environment when it starts. This protocol
+    changes those thresholds live, so a running session can be made more
+    talkative while a problem happens and quiet again after, without a
+    restart that might make the problem go away.
+
+    A program follows the changes meant for it by its journal identifier;
+    the control CLI sends them. The daemon passes each change only to the
+    programs it names, and applies the ones meant for itself.
+
+    Thresholds are written as a log spec, the same text the environment
+    variable takes, so there is one way to write them. The spec stays text
+    because its categories are each program's own and open-ended.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_log_v1" version="1">
+    <description summary="where log threshold changes are sent and received">
+      A global every client may bind.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global">
+        Followers and changes made through it carry on.
+      </description>
+    </request>
+
+    <request name="follow">
+      <description summary="receive the changes meant for this program">
+        Every program that talks to the daemon should follow. Two programs
+        under one identifier (two windows of one app) each receive every
+        change for it.
+      </description>
+      <arg name="follower" type="new_id" interface="kallos_log_follower_v1"/>
+      <arg name="ident" type="string" summary="the program's journal identifier"/>
+    </request>
+
+    <request name="set">
+      <description summary="replace a program's thresholds">
+        The spec replaces the program's thresholds whole; categories it
+        does not name fall back to its default level. A null ident sends
+        the change to every program.
+      </description>
+      <arg name="change" type="new_id" interface="kallos_log_change_v1"/>
+      <arg name="ident" type="string" allow-null="true"/>
+      <arg name="spec" type="string"/>
+    </request>
+
+    <request name="reset">
+      <description summary="put back the thresholds a program started with">
+        A null ident sends the change to every program.
+      </description>
+      <arg name="change" type="new_id" interface="kallos_log_change_v1"/>
+      <arg name="ident" type="string" allow-null="true"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_log_follower_v1" version="1">
+    <description summary="one program's subscription to threshold changes">
+      The program applies each event as it arrives, and logs the
+      thresholds it now has, past any threshold, so the change shows in the
+      journal however quiet it made the program.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following"/>
+    </request>
+
+    <event name="set">
+      <description summary="replace the thresholds with this spec"/>
+      <arg name="spec" type="string"/>
+    </event>
+
+    <event name="reset">
+      <description summary="go back to the thresholds the program started with"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_log_change_v1" version="1">
+    <description summary="one change sent">
+      Reports each program the change reached, then done, after which the
+      client destroys it. A change that reached nothing still ends with
+      done, so the sender can say so.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the change">
+        The change has been sent by then; this only stops the report.
+      </description>
+    </request>
+
+    <event name="reached">
+      <description summary="a program the change was sent to">
+        The daemon reports itself when the change names it.
+      </description>
+      <arg name="ident" type="string"/>
+    </event>
+
+    <event name="done">
+      <description summary="every program it names has been sent the change"/>
+    </event>
+  </interface>
+</protocol>

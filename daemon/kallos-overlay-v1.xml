@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_overlay_v1">
+  <description summary="showing and hiding the overlay">
+    The overlay is the desktop's launcher and quick settings. It stays
+    running and hidden, and appears when asked: by a key, by the gamepad's
+    Home button, or by the control CLI.
+
+    The daemon passes those requests to the running overlay. When none is
+    running and the request would show it, the daemon starts one, so a
+    crashed overlay comes back the next time it is asked for.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_overlay_v1" version="1">
+    <description summary="ask for the overlay">
+      A global every client may bind.
+    </description>
+
+    <enum name="action">
+      <entry name="show" value="0"/>
+      <entry name="hide" value="1"/>
+      <entry name="toggle" value="2"/>
+    </enum>
+
+    <enum name="error">
+      <entry name="role_taken" value="0" summary="another connection already is the overlay"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global"/>
+    </request>
+
+    <request name="request">
+      <description summary="show, hide or toggle the overlay"/>
+      <arg name="action" type="uint" enum="action"/>
+    </request>
+
+    <request name="become_overlay">
+      <description summary="be the overlay that requests go to">
+        Made by the running overlay. Only one connection holds the role at
+        a time; asking while another holds it raises role_taken.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_overlay_role_v1"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_overlay_role_v1" version="1">
+    <description summary="the running overlay's end">
+      Receives every request made through the global. Destroying it, or
+      disconnecting, gives up the role.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="give up the role"/>
+    </request>
+
+    <event name="request">
+      <arg name="action" type="uint" enum="kallos_overlay_v1.action"/>
+    </event>
+  </interface>
+</protocol>
