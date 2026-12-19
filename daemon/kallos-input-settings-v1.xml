@@ -13,7 +13,14 @@
     default, and the compositor leaves such a device as it is.
 
     Every setting has a request and an event of its own, because the set is
-    fixed: a new setting is a new version of this protocol.
+    fixed: a new setting is a new version of this protocol. This file is the
+    one definition of the input settings. The settings file's keys, their
+    ranges and the code that reads them are generated from it, so a setting
+    is added here and nowhere else.
+
+    The daemon watches the settings file, so a hand edit arrives as change
+    events like any other; nothing asks for a reload. The compositor reads
+    the file itself only at start, when no daemon may be running yet.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.

@@ -467,8 +467,7 @@
     <enum name="reload">
       <entry name="displays" value="0" summary="re-read the displays file and apply the mode in force"/>
       <entry name="displays_quiet" value="1" summary="re-read the displays file only"/>
-      <entry name="input" value="2" summary="re-read the input settings and apply them to every pointer"/>
-      <entry name="gpus" value="3" summary="open or release GPUs to match their roles"/>
+      <entry name="gpus" value="2" summary="open or release GPUs to match their roles"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -494,8 +493,9 @@
 
     <event name="reload">
       <description summary="re-read a settings file">
-        Sent after the daemon writes one, or after a reload the user asked
-        for. Quiet reloads follow the daemon's own saves: applying the mode
+        Sent after the daemon writes one, or when it sees a hand edit (it
+        watches the file). Input settings are not here: the compositor
+        binds the input settings protocol for those. Quiet reloads follow the daemon's own saves: applying the mode
         again would undo a live change the user has not kept yet.
       </description>
       <arg name="what" type="uint" enum="reload"/>

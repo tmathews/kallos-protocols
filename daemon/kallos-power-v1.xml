@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_power_v1">
   <description summary="turning the machine off, restarting, sleeping, locking">
-    The power buttons of the overlay, the lock screen and the control CLI.
-    The daemon carries them out through the system's login manager, which
-    decides whether the user may.
+    The power buttons of the launcher and the lock screen. The daemon
+    carries them out through the system's login manager, which decides
+    whether the user may.
+
+    Only the launcher and the lock screen see this global, because an
+    ordinary app has no business ending the session. The daemon starts
+    both, along with the idle watcher that locks after a timeout, and
+    advertises the global only on the sockets it hands them. The control
+    CLI does not get it; a script powers off through the login manager
+    directly.
 
     Locking is here because the user reaches it beside the power buttons,
     and an idle timer reaches it the same way. The daemon starts the locker
@@ -16,7 +23,8 @@
 
   <interface name="kallos_power_v1" version="1">
     <description summary="the power actions">
-      A global the daemon always advertises.
+      Advertised only on the sockets the daemon hands the launcher, the
+      lock screen and the idle watcher.
 
       An action that works ends the session or suspends the machine, so
       success has no event. Only failure is reported.

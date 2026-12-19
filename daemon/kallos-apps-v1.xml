@@ -12,9 +12,9 @@
     Hidden applications are objects too, flagged hidden, so a client can
     offer to bring one back.
 
-    The daemon rebuilds the list when the suite's configuration is
-    reloaded and after an application is hidden or shown, and sends what
-    changed.
+    The daemon rebuilds the list when a file it is built from changes
+    (it watches them) and after an application is hidden or shown, and
+    sends what changed.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.

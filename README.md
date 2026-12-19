@@ -38,7 +38,6 @@ area at a time.
 | kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Draft |
 | kallos-battery-v1 | The battery's charge and state, on machines that have one | Draft |
 | kallos-bluetooth-v1 | The Bluetooth radio, its devices, pairing and passkey prompts | Draft |
-| kallos-config-v1 | Reloading the settings files, done once every program has them | Draft |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Draft |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Draft |
 | kallos-log-v1 | Live log thresholds that every program follows | Draft |

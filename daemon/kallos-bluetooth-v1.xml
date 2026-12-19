@@ -16,6 +16,9 @@
     an object of its own, sent to every client, because the daemon cannot
     know which client the user is looking at.
 
+    The daemon posts no notifications of its own about pairing or
+    connecting. The job reports the outcome to the client that asked.
+
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
   </description>

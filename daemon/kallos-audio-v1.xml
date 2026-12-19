@@ -12,6 +12,10 @@
     The status bar's level is the default output's volume and mute, read
     from that device's object. There is no separate summary of it.
 
+    The compositor's volume and mute keys do not use this protocol. They
+    call the sound server's own tool directly, so the keys work with no
+    daemon running.
+
     Volumes are whole percents, 100 being the device's normal level. The
     daemon accepts up to 150 for quiet sources and clamps anything above.
 

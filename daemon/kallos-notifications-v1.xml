@@ -79,6 +79,14 @@
       </description>
     </request>
 
+    <request name="dismiss">
+      <description summary="remove this one notification">
+        For the user throwing one away, so a stale notification need not
+        wait for a clear of the whole list. Every client's object for it
+        receives closed, and the app is told it was dismissed.
+      </description>
+    </request>
+
     <event name="app">
       <description summary="the name of the app that sent it">
         As the app gave it, possibly empty.
@@ -109,7 +117,8 @@
 
     <event name="closed">
       <description summary="the notification is gone">
-        The app closed it or the list was cleared. The object receives
+        The app closed it, the user dismissed it, or the list was cleared.
+        The object receives
         nothing more; the client destroys it.
       </description>
     </event>

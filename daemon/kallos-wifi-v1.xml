@@ -12,7 +12,9 @@
     and a network seen twice under one SSID stays two networks.
 
     Connecting takes seconds and may need a passphrase, so it is a job
-    object that ends in done or failed rather than a reply.
+    object that ends in done or failed rather than a reply. The daemon posts
+    no notification of its own about connecting; the job reports the outcome
+    to the client that asked.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
