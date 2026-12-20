@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_appearance_settings_v1">
   <description summary="the suite's appearance settings, read and changed">
-    The colour scheme, the accent, the look and the glass, as the user set
-    them. The daemon owns the appearance settings file: it reads it,
+    The colour scheme, the accent, the look, the glass and the windows'
+    frame, as the user set them. The daemon owns the appearance settings file: it reads it,
     resolves it (an automatic scheme follows the time of day, a wallpaper
     scheme how light the desktop is), and writes it on a client's behalf. This protocol is how the settings panel
     changes them, and how the compositor learns them.
@@ -21,7 +21,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_appearance_settings_v1" version="1">
+  <interface name="kallos_appearance_settings_v1" version="2">
     <description summary="the appearance settings">
       A global every client may bind.
 
@@ -33,6 +33,8 @@
 
       A setter's result arrives as the matching event. A value outside the
       range a setter states raises invalid_value.
+
+      Version 2 adds the windows' frame: the window event and its setters.
     </description>
 
     <enum name="error">
@@ -188,6 +190,34 @@
 
     <event name="done">
       <description summary="the end of a batch of changes"/>
+    </event>
+
+    <!-- Version 2 additions -->
+
+    <request name="set_window_radius" since="2">
+      <arg name="radius" type="uint" summary="logical px, 0 to 128"/>
+    </request>
+
+    <request name="set_window_shadow_size" since="2">
+      <arg name="size" type="uint" summary="logical px, 0 to 256"/>
+    </request>
+
+    <request name="set_window_shadow_strength" since="2">
+      <arg name="strength" type="uint" summary="percent, 0 to 100"/>
+    </request>
+
+    <event name="window" since="2">
+      <description summary="the frame the compositor draws round a window">
+        How round a floating window's corners are and the shadow it casts,
+        as plain numbers: a compositor draws them as its own design has it.
+        A radius of 0 is a square corner; a size or a strength of 0 is no
+        shadow. Sent in a batch like any other property, before its done.
+
+        These are the compositor's to draw. No surface is told them.
+      </description>
+      <arg name="radius" type="uint" summary="corner radius, logical px"/>
+      <arg name="shadow_size" type="uint" summary="how far the shadow spreads, logical px"/>
+      <arg name="shadow_strength" type="uint" summary="the shadow's opacity at its darkest, percent"/>
     </event>
   </interface>
 
