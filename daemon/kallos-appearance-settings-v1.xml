@@ -21,7 +21,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_appearance_settings_v1" version="2">
+  <interface name="kallos_appearance_settings_v1" version="3">
     <description summary="the appearance settings">
       A global every client may bind.
 
@@ -35,6 +35,7 @@
       range a setter states raises invalid_value.
 
       Version 2 adds the windows' frame: the window event and its setters.
+      Version 3 adds the frame's border: window_border and its setter.
     </description>
 
     <enum name="error">
@@ -218,6 +219,22 @@
       <arg name="radius" type="uint" summary="corner radius, logical px"/>
       <arg name="shadow_size" type="uint" summary="how far the shadow spreads, logical px"/>
       <arg name="shadow_strength" type="uint" summary="the shadow's opacity at its darkest, percent"/>
+    </event>
+
+    <!-- Version 3 additions -->
+
+    <request name="set_window_border" since="3">
+      <arg name="width" type="uint" summary="logical px, 0 to 64"/>
+    </request>
+
+    <event name="window_border" since="3">
+      <description summary="how thick the border round a window is">
+        The ring the compositor draws round every window, in the accent on
+        the one that has the keyboard. A plain number, as the window
+        event's are; 0 is no border. Sent in a batch like any other
+        property, before its done.
+      </description>
+      <arg name="width" type="uint" summary="border thickness, logical px"/>
     </event>
   </interface>
 
