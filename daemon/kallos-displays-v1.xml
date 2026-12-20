@@ -510,8 +510,8 @@
 
     <event name="reload">
       <description summary="re-read a settings file">
-        Sent after the daemon writes one, or when it sees a hand edit (it
-        watches the settings file; the displays file it writes itself).
+        Sent after the daemon writes one, or on a reload after a hand edit
+        (kallos_config_v1; the daemon watches neither file).
         Input settings are not here: the compositor binds the input
         settings protocol for those. Quiet reloads follow the daemon's own
         saves, and a settings reload never touches the outputs: applying

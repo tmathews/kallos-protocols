@@ -12,9 +12,10 @@
     compositor reads from, and it can change values. Ordinary apps bind
     kallos_appearance_v1 and never this.
 
-    The daemon watches the settings file, so a hand edit arrives as change
-    events like any other; nothing asks for a reload. The compositor reads
-    the file itself only at start, when no daemon may be running yet.
+    The daemon does not watch the settings file: a hand edit arrives as
+    change events like any other once a reload asks for it
+    (kallos_config_v1). The compositor reads the file itself only at
+    start, when no daemon may be running yet.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
@@ -26,7 +27,7 @@
 
       On bind the daemon sends every property, then done. After that it
       sends what changed, each batch ending with done; a change made by any
-      client, by a hand edit of the file, by the clock turning an
+      client, by a reload after a hand edit, by the clock turning an
       automatic scheme, or by a new reading of the desktop, arrives the same
       way. A client applies a batch as a whole.
 

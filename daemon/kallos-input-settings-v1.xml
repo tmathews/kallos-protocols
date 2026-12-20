@@ -25,9 +25,10 @@
     (touchpad.tap, gamepad.virtual); an enum's word is its entry's name; a
     number in thousandths is written as a decimal.
 
-    The daemon watches the settings file, so a hand edit arrives as change
-    events like any other; nothing asks for a reload. The compositor reads
-    the file itself only at start, when no daemon may be running yet.
+    The daemon does not watch the settings file: a hand edit arrives as
+    change events like any other once a reload asks for it
+    (kallos_config_v1). The compositor reads the file itself only at
+    start, when no daemon may be running yet.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.

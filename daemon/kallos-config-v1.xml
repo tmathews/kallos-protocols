@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_config_v1">
+  <description summary="re-reading the settings files after a hand edit">
+    The suite's settings live in files under the config directory, and
+    almost every change reaches them through the settings panel or the
+    control CLI, by way of the daemon: those changes take at once, and
+    every program following them is told. A hand edit of a file is the
+    exception, and it takes only when a reload asks for it: the daemon
+    does not watch the files. Kallos is driven from its settings panel,
+    and watching files for the rare hand edit added edge cases (half
+    written files, the daemon's own writes coming back, a reload
+    re-applying what a panel had just changed live) for little gain.
+
+    A reload names the files it re-reads, so a program that wrote one
+    file itself (the settings panel writing the cursor theme) asks for
+    that file alone, and does not re-apply the display mode with it.
+
+    This protocol speaks the Wayland wire format on the daemon's socket.
+    It is not served by the compositor.
+  </description>
+
+  <interface name="kallos_config_v1" version="1">
+    <description summary="where reloads are asked for">
+      A global every client may bind.
+    </description>
+
+    <enum name="files" bitfield="true">
+      <entry name="settings" value="1"
+             summary="the suite settings: cursor theme, ui scale, wallpaper, idle, decorations"/>
+      <entry name="appearance" value="2"
+             summary="the theme, accent, look and glass"/>
+      <entry name="input" value="4"
+             summary="the touchpad, mouse, tablet and gamepad settings"/>
+      <entry name="displays" value="8"
+             summary="the display modes; re-reading them re-applies the mode in force"/>
+      <entry name="shortcuts" value="16"
+             summary="the launcher's own shortcuts and its hidden set"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global">
+        Reloads asked for carry on.
+      </description>
+    </request>
+
+    <request name="reload">
+      <description summary="re-read files and tell everything that follows them">
+        Each file named is read again, and every program that follows it is
+        told what changed, as if the change had been made through the
+        daemon. A file that is missing reads as empty; one with lines that
+        do not parse keeps the rest, and the daemon logs the bad lines. The
+        job ends with done once every follower has been told.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_config_job_v1"/>
+      <arg name="files" type="uint" enum="files"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_config_job_v1" version="1">
+    <description summary="one reload">
+      Ends with exactly one done or failed event, after which the client
+      destroys it. Destroying it first does not stop the reload.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the job"/>
+    </request>
+
+    <event name="done">
+      <description summary="every file named was read again and its followers told"/>
+    </event>
+
+    <event name="failed">
+      <description summary="the reload could not be done">
+        Such as a request naming no file at all.
+      </description>
+      <arg name="message" type="string"/>
+    </event>
+  </interface>
+</protocol>
