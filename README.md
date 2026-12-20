@@ -45,7 +45,7 @@ area at a time.
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Served |
 | kallos-notifications-v1 | Notifications, the unseen count, and clearing them | Served |
-| kallos-overlay-v1 | Showing and hiding the overlay, held by the overlay itself | Draft |
+| kallos-overlay-v1 | Showing and hiding the overlay, held by the overlay itself | Served |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Draft |
 | kallos-power-v1 | Power off, reboot, sleep and lock | Served |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Draft |

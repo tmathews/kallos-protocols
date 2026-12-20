@@ -26,6 +26,7 @@
 
     <enum name="error">
       <entry name="role_taken" value="0" summary="another connection already is the overlay"/>
+      <entry name="not_launcher" value="1" summary="the connection is not one the daemon handed to an overlay it started"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -39,8 +40,11 @@
 
     <request name="become_overlay">
       <description summary="be the overlay that requests go to">
-        Made by the running overlay. Only one connection holds the role at
-        a time; asking while another holds it raises role_taken.
+        Made by the running overlay. Only a connection the daemon handed to
+        an overlay it started may ask, so a stray client cannot catch the
+        requests meant for the launcher; any other raises not_launcher.
+        Only one connection holds the role at a time; asking while another
+        holds it raises role_taken.
       </description>
       <arg name="id" type="new_id" interface="kallos_overlay_role_v1"/>
     </request>
