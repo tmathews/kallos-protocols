@@ -55,7 +55,9 @@
 
     <request name="set_powered">
       <description summary="turn the adapter on or off">
-        The result arrives as a state event. A blocked radio stays blocked.
+        The result arrives as a state event. Turning the adapter on lifts
+        a soft rfkill block first, since the adapter cannot power on under
+        one. A radio blocked by a hardware switch stays blocked.
       </description>
       <arg name="powered" type="uint" summary="1 for on, 0 for off"/>
     </request>
