@@ -247,9 +247,11 @@
 
     <event name="arrangement">
       <description summary="where the monitor sits, and its size there">
-        Its box in the layout, after scale and rotation. Not sent while the
-        monitor is off, nor by a compositor that does not report it; a
-        missing arrangement is not the same as one at the origin.
+        Its box in the layout, after scale and rotation. While the monitor
+        is off it is the box it comes back to, so a panel can show it there
+        and move it. Not sent for a monitor that is off and was never
+        placed, nor by a compositor that does not report it; a missing
+        arrangement is not the same as one at the origin.
       </description>
       <arg name="x" type="int"/>
       <arg name="y" type="int"/>
@@ -574,7 +576,8 @@
 
     <request name="arrangement">
       <description summary="the output's box in the layout">
-        After scale and rotation. Not sent while the output is off.
+        After scale and rotation. While the output is off, the box it
+        comes back to; not sent for one that is off and was never placed.
       </description>
       <arg name="x" type="int"/>
       <arg name="y" type="int"/>
