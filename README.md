@@ -33,7 +33,7 @@ area at a time.
 
 | Protocol | Carries | Status |
 | --- | --- | --- |
-| kallos-apps-v1 | The launcher's applications, hiding them, and running commands | Draft |
+| kallos-apps-v1 | The launcher's applications, hiding them, and running commands | Served |
 | kallos-appearance-settings-v1 | Setting the theme, accent, look and glass; the compositor's reading of the desktop is compositor-only | Served |
 | kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Served |
 | kallos-battery-v1 | The battery's charge, power, energy and charger, on machines that have one | Served |
