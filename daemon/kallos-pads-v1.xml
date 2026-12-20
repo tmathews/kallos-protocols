@@ -12,7 +12,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_pads_v1" version="1">
+  <interface name="kallos_pads_v1" version="2">
     <description summary="the connected gamepads">
       A global every client may bind. On bind the daemon sends a pad event
       for each gamepad, then done; later changes follow in batches ending
@@ -74,7 +74,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_pads_result_v1" version="1">
+  <interface name="kallos_pads_result_v1" version="2">
     <description summary="the outcome of one request">
       Ends with exactly one done or failed event, after which the client
       destroys it.
@@ -95,7 +95,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_pad_v1" version="1">
+  <interface name="kallos_pad_v1" version="2">
     <description summary="one gamepad">
       Properties arrive as events, each batch ending with the global's done.
       A renumbering keeps the object and sends its new player.
@@ -134,9 +134,19 @@
         The object receives nothing more. The client destroys it.
       </description>
     </event>
+
+    <event name="id" since="2">
+      <description summary="the pad's vendor and product numbers">
+        As its bus reports them, such as 0x045e and 0x0b13: what tells two
+        pads of one name apart, and names the model whatever its name says.
+        Sent with the name, when the compositor knows them.
+      </description>
+      <arg name="vendor" type="uint"/>
+      <arg name="product" type="uint"/>
+    </event>
   </interface>
 
-  <interface name="kallos_pads_backend_v1" version="1">
+  <interface name="kallos_pads_backend_v1" version="2">
     <description summary="the compositor's side of the pads">
       Bound once by the compositor, on the connection the daemon hands it
       at launch; no other client sees this global.
@@ -165,6 +175,14 @@
 
     <request name="commit">
       <description summary="the end of a report"/>
+    </request>
+
+    <request name="pad_id" since="2">
+      <description summary="the vendor and product of the pad just reported">
+        Follows that pad's pad request, before the next one.
+      </description>
+      <arg name="vendor" type="uint"/>
+      <arg name="product" type="uint"/>
     </request>
 
     <event name="action">
