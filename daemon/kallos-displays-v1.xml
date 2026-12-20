@@ -107,6 +107,7 @@
       <entry name="boot_gpu" value="4" summary="the desktop renders on the boot GPU, so it must drive displays"/>
       <entry name="not_saved" value="5" summary="applied, but the displays file could not be written"/>
       <entry name="failed" value="6" summary="anything else; the message says what"/>
+      <entry name="reverted" value="7" summary="a trial ended without a keep: reverted, or its deadline passed"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -286,8 +287,12 @@
 
     <event name="failed">
       <description summary="the trial is over without a keep">
-        The resolution could not be applied, or it was reverted. The client
-        destroys the object.
+        The resolution could not be applied (no_compositor), or it was
+        reverted (reverted). The client destroys the object.
+
+        A second trial on the same monitor takes over the first: the first
+        receives nothing more, and keeping, reverting or destroying it does
+        nothing.
       </description>
       <arg name="reason" type="uint" enum="kallos_displays_result_v1.reason"/>
     </event>
@@ -478,6 +483,8 @@
       <entry name="displays" value="0" summary="re-read the displays file and apply the mode in force"/>
       <entry name="displays_quiet" value="1" summary="re-read the displays file only"/>
       <entry name="gpus" value="2" summary="open or release GPUs to match their roles"/>
+      <entry name="settings" value="3"
+             summary="re-read the suite settings file (cursor theme, ui scale, wallpaper) only; never re-apply the mode"/>
     </enum>
 
     <request name="destroy" type="destructor">
@@ -504,9 +511,11 @@
     <event name="reload">
       <description summary="re-read a settings file">
         Sent after the daemon writes one, or when it sees a hand edit (it
-        watches the file). Input settings are not here: the compositor
-        binds the input settings protocol for those. Quiet reloads follow the daemon's own saves: applying the mode
-        again would undo a live change the user has not kept yet.
+        watches the settings file; the displays file it writes itself).
+        Input settings are not here: the compositor binds the input
+        settings protocol for those. Quiet reloads follow the daemon's own
+        saves, and a settings reload never touches the outputs: applying
+        the mode again would undo a live change the user has not kept yet.
       </description>
       <arg name="what" type="uint" enum="reload"/>
     </event>
@@ -535,6 +544,10 @@
     </request>
 
     <request name="identity">
+      <description summary="the port and the monitor's EDID identity">
+        The daemon matches the displays file by "make model serial", each
+        empty part read as Unknown, as the compositor matches it.
+      </description>
       <arg name="connector" type="string"/>
       <arg name="make" type="string"/>
       <arg name="model" type="string"/>

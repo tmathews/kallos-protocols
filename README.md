@@ -38,7 +38,7 @@ area at a time.
 | kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Served |
 | kallos-battery-v1 | The battery's charge, power, energy and charger, on machines that have one | Served |
 | kallos-bluetooth-v1 | The Bluetooth radio, its devices, pairing and passkey prompts | Served |
-| kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Draft |
+| kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Served |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Served |
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
