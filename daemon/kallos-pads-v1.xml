@@ -21,6 +21,10 @@
       Without a compositor there are no pads, and injected actions fail.
     </description>
 
+    <enum name="error">
+      <entry name="invalid_action" value="0" summary="inject named no action this version has"/>
+    </enum>
+
     <enum name="action">
       <description summary="what a pad's buttons mean">
         Positional, not labelled: accept is the bottom face button and back
@@ -94,7 +98,12 @@
   <interface name="kallos_pad_v1" version="1">
     <description summary="one gamepad">
       Properties arrive as events, each batch ending with the global's done.
+      A renumbering keeps the object and sends its new player.
     </description>
+
+    <enum name="error">
+      <entry name="invalid_player" value="0" summary="set_player was given player 0"/>
+    </enum>
 
     <request name="destroy" type="destructor">
       <description summary="stop following this pad"/>
@@ -102,7 +111,9 @@
 
     <request name="set_player">
       <description summary="make this pad another player">
-        From 1. When another pad is that player, the two swap.
+        From 1; player 0 raises invalid_player. When another pad is that
+        player, the two swap. The result is done once the compositor has
+        been told; the new numbers arrive as player events.
       </description>
       <arg name="result" type="new_id" interface="kallos_pads_result_v1"/>
       <arg name="player" type="uint"/>
