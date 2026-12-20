@@ -34,7 +34,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_input_settings_v1" version="1">
+  <interface name="kallos_input_settings_v1" version="2">
     <description summary="the input settings and devices">
       A global every client may bind.
 
@@ -98,7 +98,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_pointer_settings_v1" version="1">
+  <interface name="kallos_pointer_settings_v1" version="2">
     <description summary="the settings of one class of pointer">
       Either the touchpad's or the mouse's settings. Each is either set,
       and sent as its own event, or unset, and sent as unset.
@@ -262,7 +262,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_tablet_settings_v1" version="1">
+  <interface name="kallos_tablet_settings_v1" version="2">
     <description summary="the drawing tablet settings">
       Where a tablet's surface lands on the desktop, and how it is turned.
       One set covers every tablet. Unset, the map and keep_aspect are the
@@ -365,7 +365,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_gamepad_settings_v1" version="1">
+  <interface name="kallos_gamepad_settings_v1" version="2">
     <description summary="the gamepad settings">
       Unset, the virtual gamepads are the compositor's to decide.
     </description>
@@ -403,7 +403,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_input_device_v1" version="1">
+  <interface name="kallos_input_device_v1" version="2">
     <description summary="one input device, as the compositor reports it">
       What it is, which settings it supports, and what it does with each
       while the setting is unset: its own default, as the device reports
@@ -455,9 +455,20 @@
         The object receives nothing more. The client destroys it.
       </description>
     </event>
+
+    <event name="id" since="2">
+      <description summary="the device's vendor and product numbers">
+        As its bus reports them, such as 0x093a and 0x0274: what tells two
+        devices of one name apart, and names the model whatever its name
+        says. Sent with the name. Devices of one model share them; an
+        input device reports no serial number.
+      </description>
+      <arg name="vendor" type="uint"/>
+      <arg name="product" type="uint"/>
+    </event>
   </interface>
 
-  <interface name="kallos_input_backend_v1" version="1">
+  <interface name="kallos_input_backend_v1" version="2">
     <description summary="the compositor's report of its devices">
       Advertised only on the compositor's connection, the one the daemon
       hands it at launch. The compositor reports each input device it
@@ -482,7 +493,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_input_backend_device_v1" version="1">
+  <interface name="kallos_input_backend_device_v1" version="2">
     <description summary="one device, as the compositor reports it">
       Set its name, class and the settings it supports with their
       defaults, then commit. Destroying it reports the device gone.
@@ -512,6 +523,14 @@
 
     <request name="commit">
       <description summary="the report is complete; pass it on"/>
+    </request>
+
+    <request name="id" since="2">
+      <description summary="the device's vendor and product numbers">
+        Sent before commit, like the other properties.
+      </description>
+      <arg name="vendor" type="uint"/>
+      <arg name="product" type="uint"/>
     </request>
   </interface>
 </protocol>
