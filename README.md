@@ -49,7 +49,7 @@ area at a time.
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Served |
 | kallos-power-v1 | Power off, reboot, sleep and lock | Served |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Served |
-| kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Draft |
+| kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Served |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
 | kallos-storage-v1 | Drives and volumes, mounting and unmounting | Served |
 | kallos-system-info-v1 | A one-time report of the machine: OS, CPU, GPUs, memory | Served |
