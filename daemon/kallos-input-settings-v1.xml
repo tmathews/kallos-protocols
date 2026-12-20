@@ -34,7 +34,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_input_settings_v1" version="2">
+  <interface name="kallos_input_settings_v1" version="3">
     <description summary="the input settings and devices">
       A global every client may bind.
 
@@ -98,7 +98,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_pointer_settings_v1" version="2">
+  <interface name="kallos_pointer_settings_v1" version="3">
     <description summary="the settings of one class of pointer">
       Either the touchpad's or the mouse's settings. Each is either set,
       and sent as its own event, or unset, and sent as unset.
@@ -262,7 +262,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_tablet_settings_v1" version="2">
+  <interface name="kallos_tablet_settings_v1" version="3">
     <description summary="the drawing tablet settings">
       Where a tablet's surface lands on the desktop, and how it is turned.
       One set covers every tablet. Unset, the map and keep_aspect are the
@@ -365,7 +365,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_gamepad_settings_v1" version="2">
+  <interface name="kallos_gamepad_settings_v1" version="3">
     <description summary="the gamepad settings">
       Unset, the virtual gamepads are the compositor's to decide.
     </description>
@@ -403,7 +403,7 @@
     </event>
   </interface>
 
-  <interface name="kallos_input_device_v1" version="2">
+  <interface name="kallos_input_device_v1" version="3">
     <description summary="one input device, as the compositor reports it">
       What it is, which settings it supports, and what it does with each
       while the setting is unset: its own default, as the device reports
@@ -466,9 +466,18 @@
       <arg name="vendor" type="uint"/>
       <arg name="product" type="uint"/>
     </event>
+
+    <event name="used" since="3">
+      <description summary="the device has been used">
+        Sent once, when the device first moves the pointer, clicks,
+        scrolls or draws since it was reported. Many devices can move a
+        pointer and never do (a keyboard's mouse keys, a touchpad's second
+        node), so a panel lists the ones in use by this.
+      </description>
+    </event>
   </interface>
 
-  <interface name="kallos_input_backend_v1" version="2">
+  <interface name="kallos_input_backend_v1" version="3">
     <description summary="the compositor's report of its devices">
       Advertised only on the compositor's connection, the one the daemon
       hands it at launch. The compositor reports each input device it
@@ -493,7 +502,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_input_backend_device_v1" version="2">
+  <interface name="kallos_input_backend_device_v1" version="3">
     <description summary="one device, as the compositor reports it">
       Set its name, class and the settings it supports with their
       defaults, then commit. Destroying it reports the device gone.
@@ -531,6 +540,13 @@
       </description>
       <arg name="vendor" type="uint"/>
       <arg name="product" type="uint"/>
+    </request>
+
+    <request name="used" since="3">
+      <description summary="the device has been used">
+        Sent once, at its first pointer motion, click, scroll or tablet
+        tool event, and followed by a commit.
+      </description>
     </request>
   </interface>
 </protocol>
