@@ -20,7 +20,7 @@
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_session_v1" version="1">
+  <interface name="kallos_session_v1" version="2">
     <description summary="the compositor's link to the session">
       Bound once by the compositor, right after it starts serving its
       Wayland socket. A second bind on the same connection raises
@@ -91,5 +91,14 @@
       </description>
       <arg name="socket" type="fd"/>
     </event>
+
+    <request name="lock" since="2">
+      <description summary="lock the session">
+        The user asked to lock, at a key the compositor binds. The daemon
+        starts the locker it is configured with and supervises it, as it
+        does for a lock before a suspend; a second request while one is
+        starting or holding the lock does nothing.
+      </description>
+    </request>
   </interface>
 </protocol>
