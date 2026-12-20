@@ -2,9 +2,9 @@
 <protocol name="kallos_notifications_v1">
   <description summary="the desktop notifications the daemon has collected">
     The daemon serves the desktop's notification service and keeps every
-    notification an app sends. Nothing pops up on screen: the overlay shows
-    the list when it opens. The daemon holds them rather than the overlay
-    because the overlay is not running most of the time, and a notification
+    notification an app sends. Nothing pops up on screen: the launcher shows
+    the list when it opens. The daemon holds them rather than the launcher
+    because the launcher is not running most of the time, and a notification
     that arrived while it was hidden must still be there when it opens.
 
     Each notification is an object, kept current until it is closed or

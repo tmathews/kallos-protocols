@@ -41,11 +41,11 @@ area at a time.
 | kallos-config-v1 | Re-reading the settings files after a hand edit; the daemon does not watch them | Served |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Served |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
+| kallos-home-control-v1 | Summoning and dismissing home; the compositor's half is compositor-only | Served |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Served |
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Served |
 | kallos-notifications-v1 | Notifications, the unseen count, and clearing them | Served |
-| kallos-overlay-v1 | Showing and hiding the overlay, held by the overlay itself | Served |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Served |
 | kallos-power-v1 | Power off, reboot, sleep and lock | Served |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Served |

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_bluetooth_v1">
   <description summary="Bluetooth: the radio, its devices, pairing and connecting">
-    The daemon's view of the machine's Bluetooth, for the overlay, the
+    The daemon's view of the machine's Bluetooth, for the launcher, the
     control CLI and anything else that shows or changes it. The daemon reads
     it from the system's Bluetooth service; a client talks to no D-Bus
     service and polls nothing.

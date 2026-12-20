@@ -47,7 +47,7 @@
       <entry name="close" value="15" summary="Home held and B"/>
       <entry name="stash" value="16" summary="Home held and X: into the pocket"/>
       <entry name="pocket" value="17" summary="Home held and Y: the pocket strip"/>
-      <entry name="home" value="18" summary="a single Home tap: the overlay"/>
+      <entry name="home" value="18" summary="a single Home tap: home"/>
     </enum>
 
     <request name="destroy" type="destructor">

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_home_control_v1">
+  <description summary="summoning and dismissing home">
+    Home is the desktop's launcher and quick settings. The launcher stays
+    running and out of sight, and comes up when asked: by the control CLI
+    here, or by a key, a hot corner or a gamepad's Home button, which the
+    compositor handles itself.
+
+    The daemon passes each request to the compositor, which knows where the
+    person is and moves home there (kallos-home-v1). A compositor without a
+    home client says so, and the daemon passes the request to the running
+    launcher instead, which then shows itself as an overlay. With neither,
+    a request that would bring home up starts the launcher, so a crashed
+    launcher comes back the next time it is asked for.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_home_control_v1" version="1">
+    <description summary="ask for home">
+      A global every client may bind.
+    </description>
+
+    <enum name="action">
+      <entry name="summon" value="0" summary="bring home up where the person is"/>
+      <entry name="dismiss" value="1" summary="go back to the desktop"/>
+      <entry name="toggle" value="2" summary="dismiss when home is up where the person is, else summon"/>
+    </enum>
+
+    <enum name="error">
+      <entry name="role_taken" value="0" summary="another connection already is the launcher"/>
+      <entry name="not_launcher" value="1" summary="the connection is not one the daemon handed to a launcher it started"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global"/>
+    </request>
+
+    <request name="summon">
+      <description summary="bring home up where the person is"/>
+    </request>
+
+    <request name="dismiss">
+      <description summary="go back to the desktop"/>
+    </request>
+
+    <request name="toggle">
+      <description summary="dismiss home when it is up where the person is, else summon it"/>
+    </request>
+
+    <request name="become_launcher">
+      <description summary="be the launcher requests fall back to">
+        Made by the running launcher. Only a connection the daemon handed to
+        a launcher it started may ask, so a stray client cannot catch the
+        requests meant for it; any other raises not_launcher. Only one
+        connection holds the role at a time; asking while another holds it
+        raises role_taken.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_home_launcher_v1"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_home_launcher_v1" version="1">
+    <description summary="the running launcher's end">
+      Receives the requests no compositor took: those made while no
+      compositor is bound, and those a compositor without a home client
+      handed back. A launcher that is the compositor's home client receives
+      none. Destroying it, or disconnecting, gives up the role.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="give up the role"/>
+    </request>
+
+    <event name="action">
+      <arg name="action" type="uint" enum="kallos_home_control_v1.action"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_home_backend_v1" version="1">
+    <description summary="the compositor's half">
+      The daemon advertises this global only on the compositor's connection:
+      the socket it hands the compositor it launches. While it is bound,
+      every request made through kallos_home_control_v1 comes here first.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop taking requests"/>
+    </request>
+
+    <request name="absent">
+      <description summary="the compositor has no home client">
+        Sent for a request the compositor could not act on because no
+        launcher is its home client, whether the request came from the
+        daemon or from the compositor's own keys, corners or gamepads. The
+        daemon passes it to the running launcher, or, for a summon or a
+        toggle with no launcher running, starts one shown.
+      </description>
+      <arg name="action" type="uint" enum="kallos_home_control_v1.action"/>
+    </request>
+
+    <event name="action">
+      <description summary="summon, dismiss or toggle home"/>
+      <arg name="action" type="uint" enum="kallos_home_control_v1.action"/>
+    </event>
+  </interface>
+</protocol>

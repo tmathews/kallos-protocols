@@ -14,7 +14,7 @@
 
     The daemon advertises this global only on the compositor's connection:
     the socket it hands the compositor it launches, the way it hands the
-    overlay its home connection. No other client sees it, so no other client
+    launcher its home connection. No other client sees it, so no other client
     can answer a pick or receive a request.
 
     This protocol speaks the Wayland wire format on the daemon's socket. The

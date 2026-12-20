@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_wifi_v1">
   <description summary="Wi-Fi: the radio, the networks in range, connecting">
-    The daemon's view of the machine's Wi-Fi, for the overlay, the control
+    The daemon's view of the machine's Wi-Fi, for the launcher, the control
     CLI and anything else that shows or changes it. The daemon reads it from
     the system's wireless service; a client talks to no D-Bus service and
     polls nothing.

@@ -7,7 +7,7 @@
     connection.
 
     The daemon supervises the session. It starts the compositor, restarts
-    it after a crash unless the session is locked, launches the overlay
+    it after a crash unless the session is locked, starts the launcher
     and the locker, and holds a suspend until the lock screen is up. It can
     only do that knowing what the compositor knows.
 
@@ -44,7 +44,7 @@
       <description summary="where the session's clients connect">
         The compositor's Wayland socket name, and its X display when it runs
         Xwayland. The daemon publishes both to the programs it starts and to
-        the session's service manager and bus, then launches the overlay and
+        the session's service manager and bus, then starts the launcher and
         the user's startup commands (once per login, not per compositor).
 
         Sent again whenever either changes, such as Xwayland starting late.

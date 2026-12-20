@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_media_v1">
   <description summary="what is playing now, its cover, and the transport">
-    The track the overlay's music view and the status bar show, and the
-    play, pause, next and previous controls the media keys and the overlay
+    The track the launcher's music view and the status bar show, and the
+    play, pause, next and previous controls the media keys and the launcher
     send. The daemon follows the media players on the session bus and picks
     one: a playing player over a paused one over a stopped one. A client
     sees only that one, so every view shows the same track.

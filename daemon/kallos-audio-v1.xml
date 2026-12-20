@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_audio_v1">
   <description summary="sound: devices, the apps using them, and their levels">
-    The daemon's view of the sound server, for the status bar, the overlay's
+    The daemon's view of the sound server, for the status bar, the launcher's
     Audio settings and the control CLI. The daemon holds the one connection
     to the sound server; a client needs none of its own.
 
