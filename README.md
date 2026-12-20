@@ -48,7 +48,7 @@ area at a time.
 | kallos-overlay-v1 | Showing and hiding the overlay, held by the overlay itself | Served |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Draft |
 | kallos-power-v1 | Power off, reboot, sleep and lock | Served |
-| kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Draft |
+| kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Served |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Draft |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
 | kallos-storage-v1 | Drives and volumes, mounting and unmounting | Served |
