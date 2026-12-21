@@ -12,6 +12,11 @@
     text. Some have a standard home in IPTC as a structure
     (plus:ImageCreator, Iptc4xmpExt:RegistryId), but few tools edit
     structures, and plain text keeps them usable everywhere.
+
+    Where a picture came from is said by role, not by platform: the
+    platform, then the account, the post and the image as that platform
+    identifies them. One set of fields serves every platform, and a search
+    for a post id finds it wherever it was posted.
   </description>
 
   <namespace prefix="kallos" uri="urn:kallos:xmp:1.0/">
@@ -99,20 +104,29 @@
   <property ns="kallos" name="handle" kind="text">
     <description summary="the artist's account handle, without the @"/>
   </property>
-  <property ns="kallos" name="did" kind="text">
-    <description summary="the Bluesky account's DID"/>
+  <property ns="kallos" name="platform" kind="text">
+    <description summary="the platform the picture was posted on">
+      Lowercase, one word: bluesky, x, pixiv, danbooru, gelbooru,
+      artstation. It says how to read the ids below.
+    </description>
   </property>
-  <property ns="kallos" name="uri" kind="text">
-    <description summary="the Bluesky post's at:// address"/>
+  <property ns="kallos" name="accountId" kind="text">
+    <description summary="the posting account's stable id">
+      The id that stays when the handle changes: a Bluesky DID
+      (did:plc:...), an X user id, a Pixiv user id.
+    </description>
   </property>
-  <property ns="kallos" name="cid" kind="text">
-    <description summary="the Bluesky image's content id"/>
-  </property>
-  <property ns="kallos" name="tweetId" kind="text">
-    <description summary="the X post's id"/>
+  <property ns="kallos" name="postId" kind="text">
+    <description summary="the post's id">
+      As the platform names it: a Bluesky post's at:// address, an X post
+      id, a Pixiv illust id, a booru post id. dc:source holds the post's web
+      address, whose form can change; this does not.
+    </description>
   </property>
   <property ns="kallos" name="mediaId" kind="text">
-    <description summary="the X media id of the image"/>
+    <description summary="the image's id within the post">
+      A Bluesky image's content id (CID), an X media id.
+    </description>
   </property>
   <property ns="kallos" name="labels" kind="text">
     <description summary="content labels, comma separated (such as nudity)"/>
@@ -134,9 +148,6 @@
   </property>
   <property ns="kallos" name="md5" kind="text">
     <description summary="the MD5 of the file as first saved, in hex"/>
-  </property>
-  <property ns="kallos" name="size" kind="text">
-    <description summary="the picture's width and height in pixels, as WIDTHxHEIGHT"/>
   </property>
   <property ns="kallos" name="dhash" kind="text">
     <description summary="a 64-bit difference hash of the picture, in hex, to find look-alikes"/>
