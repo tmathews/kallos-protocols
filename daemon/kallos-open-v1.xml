@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_open_v1">
+  <description summary="opening a file or a link in the user's chosen app">
+    Opening a file, a folder or a link in the application the user chose
+    for it. The daemon holds the user's rules, picks the handler and starts
+    it, so no client reads the rules or starts handlers itself, and every
+    client opens things the same way.
+
+    A target is an absolute path or a URL. A file URL is turned into its
+    path and follows the rules for files. A relative path is refused: the
+    daemon does not share the client's working directory, and a path that
+    starts with a slash can never be taken for an option by the handler.
+
+    Opening never runs the target. No rule makes the target the program,
+    so a downloaded program or script is handed to a viewer or refused,
+    never started. The handler gets the target as one argument, without a
+    shell.
+
+    Any client may bind the global. Opening starts only handlers the user
+    chose, and a client that reaches the daemon's socket already runs as
+    the user.
+
+    The daemon reads the rules at start and on a reload
+    (kallos_config_v1); it does not watch the file.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_open_v1" version="1">
+    <description summary="opening things, and asking what would open them">
+      A global every client may bind.
+    </description>
+
+    <enum name="reason">
+      <entry name="invalid" value="0"
+             summary="not an absolute path or a URL, or it holds control characters"/>
+      <entry name="not_found" value="1" summary="the path does not exist"/>
+      <entry name="no_rule" value="2" summary="no rule matches the target"/>
+      <entry name="unsupported" value="3"
+             summary="the chosen application takes no target of this kind"/>
+      <entry name="failed" value="4"
+             summary="the handler could not be started; the daemon logs why"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop using the global">
+        Jobs and queries already made still end as usual.
+      </description>
+    </request>
+
+    <request name="open">
+      <description summary="open the target in its handler">
+        Start the handler the rules choose for the target, detached, as a
+        child of the session rather than of the client.
+
+        The job ends with done once the handler has started, or failed.
+        How the handler then fares is not reported.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_open_job_v1"/>
+      <arg name="target" type="string" summary="an absolute path or a URL"/>
+    </request>
+
+    <request name="query">
+      <description summary="ask what would open the target">
+        The same choice open makes, without starting anything, so a client
+        can show which application a file opens in, or hide its open
+        button when none would.
+      </description>
+      <arg name="query" type="new_id" interface="kallos_open_query_v1"/>
+      <arg name="target" type="string" summary="an absolute path or a URL"/>
+    </request>
+
+    <event name="changed">
+      <description summary="the rules were read again">
+        Sent after a reload. Answers to earlier queries may no longer hold,
+        so a client that keeps them asks again.
+      </description>
+    </event>
+  </interface>
+
+  <interface name="kallos_open_job_v1" version="1">
+    <description summary="one open request">
+      Ends with exactly one done or failed event, after which the client
+      destroys it.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the job">
+        Destroying it before it ends does not stop the handler.
+      </description>
+    </request>
+
+    <event name="done">
+      <description summary="the handler started"/>
+    </event>
+
+    <event name="failed">
+      <arg name="reason" type="uint" enum="kallos_open_v1.reason"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_open_query_v1" version="1">
+    <description summary="one question about a target">
+      The handler's properties arrive as events, ending with found. A
+      target nothing would open ends with failed instead. The client then
+      destroys the query.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the query"/>
+    </request>
+
+    <event name="name">
+      <description summary="the handler's name to show">
+        The application's name, or for a command the program's file name.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="icon">
+      <description summary="the handler's icon, as an absolute file path">
+        Not sent for a command, or for an application with no icon found.
+      </description>
+      <arg name="path" type="string"/>
+    </event>
+
+    <event name="desktop_id">
+      <description summary="the application's desktop id">
+        Not sent for a command, which has no application entry.
+      </description>
+      <arg name="desktop_id" type="string"/>
+    </event>
+
+    <event name="found">
+      <description summary="the end of the answer: open would use this handler"/>
+    </event>
+
+    <event name="failed">
+      <description summary="open would fail for this reason">
+        Never failed, since nothing is started.
+      </description>
+      <arg name="reason" type="uint" enum="kallos_open_v1.reason"/>
+    </event>
+  </interface>
+</protocol>
