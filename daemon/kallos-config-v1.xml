@@ -19,7 +19,7 @@
     It is not served by the compositor.
   </description>
 
-  <interface name="kallos_config_v1" version="1">
+  <interface name="kallos_config_v1" version="2">
     <description summary="where reloads are asked for">
       A global every client may bind.
     </description>
@@ -35,6 +35,8 @@
              summary="the display modes; re-reading them re-applies the mode in force"/>
       <entry name="shortcuts" value="16"
              summary="the launcher's own shortcuts and its hidden set"/>
+      <entry name="open" value="32" since="2"
+             summary="the open rules: which application opens a file, folder or link"/>
     </enum>
 
     <request name="destroy" type="destructor">

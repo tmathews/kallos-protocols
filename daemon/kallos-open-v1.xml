@@ -41,6 +41,8 @@
              summary="the chosen application takes no target of this kind"/>
       <entry name="failed" value="4"
              summary="the handler could not be started; the daemon logs why"/>
+      <entry name="missing" value="5"
+             summary="the rule names an application or program that is not installed"/>
     </enum>
 
     <request name="destroy" type="destructor">

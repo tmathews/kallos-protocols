@@ -38,7 +38,7 @@ area at a time.
 | kallos-audio-v1 | Sound devices, app streams and disabled card sides, with their volumes | Served |
 | kallos-battery-v1 | The battery's charge, power, energy and charger, on machines that have one | Served |
 | kallos-bluetooth-v1 | The Bluetooth radio, its devices, pairing and passkey prompts | Served |
-| kallos-config-v1 | Re-reading the settings files after a hand edit; the daemon does not watch them | Served |
+| kallos-config-v1 | Re-reading the settings files after a hand edit; the daemon does not watch them | Served, version 2 |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Served |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
 | kallos-home-control-v1 | Summoning and dismissing home, and the view a summon opens on; the compositor's half is compositor-only | Served, version 2 |
