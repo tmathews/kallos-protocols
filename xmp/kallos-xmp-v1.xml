@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<profile name="kallos_xmp_v1" version="1">
+  <description summary="what is known about a saved picture, kept inside it as XMP">
+    Kallos tools keep what is known about a saved picture inside the picture
+    itself, as XMP, so a file that is copied, renamed or opened in another
+    program keeps its artist, its source and the rest. This profile is the
+    format: where a file keeps the packet, which properties hold what, and
+    how a tool writes them. yggdrasil, art-saver and art-import follow it.
+
+    Standard properties come first. A property with no standard home that
+    other software would understand is in the Kallos namespace, as plain
+    text. Some have a standard home in IPTC as a structure
+    (plus:ImageCreator, Iptc4xmpExt:RegistryId), but few tools edit
+    structures, and plain text keeps them usable everywhere.
+  </description>
+
+  <namespace prefix="kallos" uri="urn:kallos:xmp:1.0/">
+    <description summary="the suite's own properties">
+      Defined by this profile. The URI ends in a slash because Exiv2 adds one
+      to a namespace that has none, which would change it.
+    </description>
+  </namespace>
+  <namespace prefix="dc" uri="http://purl.org/dc/elements/1.1/">
+    <description summary="Dublin Core, which every XMP reader knows"/>
+  </namespace>
+  <namespace prefix="Iptc4xmpExt" uri="http://iptc.org/std/Iptc4xmpExt/2008-02-29/">
+    <description summary="the IPTC photo metadata extension"/>
+  </namespace>
+  <namespace prefix="xmpMM" uri="http://ns.adobe.com/xap/1.0/mm/">
+    <description summary="Adobe's media management properties"/>
+  </namespace>
+  <namespace prefix="rdf" uri="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <description summary="RDF, the vocabulary XMP is written in"/>
+  </namespace>
+
+  <container format="jpeg">
+    <description summary="an APP1 segment">
+      The segment's payload starts with "http://ns.adobe.com/xap/1.0/" and a
+      NUL byte, then the packet. A new segment goes after the JFIF (APP0) and
+      EXIF (APP1) segments that lead the file. A JPEG segment holds at most
+      65,533 bytes of payload.
+    </description>
+  </container>
+  <container format="png">
+    <description summary="an iTXt chunk">
+      Keyword "XML:com.adobe.xmp", uncompressed (flag and method 0), with an
+      empty language and translated keyword, then the packet. It goes before
+      the first IDAT chunk.
+    </description>
+  </container>
+  <container format="webp">
+    <description summary="an XMP chunk">
+      A chunk with the FourCC "XMP " (with the space), last in the file, and
+      the XMP flag (0x04) set in the VP8X chunk. A simple WebP (VP8 or VP8L
+      alone) first gains a VP8X chunk declaring its canvas, and its alpha
+      flag when a lossless picture uses alpha.
+    </description>
+  </container>
+  <container format="mp4">
+    <description summary="a uuid box">
+      A top-level box of type "uuid" with the XMP id
+      be7acfcb-97a9-42e8-9c71-999491e3afac, last in the file, so no sample
+      offset moves.
+    </description>
+  </container>
+
+  <property ns="dc" name="creator" kind="seq">
+    <description summary="the artist">
+      One item per person. Tools that take several people in one field
+      separate them with a semicolon.
+    </description>
+  </property>
+  <property ns="dc" name="title" kind="alt">
+    <description summary="the work's title"/>
+  </property>
+  <property ns="dc" name="description" kind="alt">
+    <description summary="the caption: the text of the post it came from"/>
+  </property>
+  <property ns="Iptc4xmpExt" name="AltTextAccessibility" kind="alt">
+    <description summary="the alt text: the artist's description of the image"/>
+  </property>
+  <property ns="dc" name="subject" kind="bag">
+    <description summary="tags, one per item"/>
+  </property>
+  <property ns="dc" name="source" kind="text">
+    <description summary="the address of the post it came from"/>
+  </property>
+  <property ns="dc" name="date" kind="seq">
+    <description summary="when it was posted">
+      The first item, as an ISO 8601 date, with a time when known.
+    </description>
+  </property>
+  <property ns="dc" name="rights" kind="alt">
+    <description summary="its rights statement"/>
+  </property>
+  <property ns="xmpMM" name="PreservedFileName" kind="text">
+    <description summary="the name the file was saved under"/>
+  </property>
+  <property ns="kallos" name="handle" kind="text">
+    <description summary="the artist's account handle, without the @"/>
+  </property>
+  <property ns="kallos" name="did" kind="text">
+    <description summary="the Bluesky account's DID"/>
+  </property>
+  <property ns="kallos" name="uri" kind="text">
+    <description summary="the Bluesky post's at:// address"/>
+  </property>
+  <property ns="kallos" name="cid" kind="text">
+    <description summary="the Bluesky image's content id"/>
+  </property>
+  <property ns="kallos" name="tweetId" kind="text">
+    <description summary="the X post's id"/>
+  </property>
+  <property ns="kallos" name="mediaId" kind="text">
+    <description summary="the X media id of the image"/>
+  </property>
+  <property ns="kallos" name="labels" kind="text">
+    <description summary="content labels, comma separated (such as nudity)"/>
+  </property>
+  <property ns="kallos" name="via" kind="text">
+    <description summary="how the source was found, when not from the post itself (such as saucenao)"/>
+  </property>
+  <property ns="kallos" name="similarity" kind="text">
+    <description summary="the score of the match the source was found by, out of 100"/>
+  </property>
+  <property ns="kallos" name="verified" kind="text">
+    <description summary="how a found source was confirmed"/>
+  </property>
+  <property ns="kallos" name="lookedUp" kind="text">
+    <description summary="what looked the source up and when"/>
+  </property>
+  <property ns="kallos" name="imported" kind="text">
+    <description summary="the date the picture joined a collection"/>
+  </property>
+  <property ns="kallos" name="md5" kind="text">
+    <description summary="the MD5 of the file as first saved, in hex"/>
+  </property>
+  <property ns="kallos" name="size" kind="text">
+    <description summary="the picture's width and height in pixels, as WIDTHxHEIGHT"/>
+  </property>
+  <property ns="kallos" name="dhash" kind="text">
+    <description summary="a 64-bit difference hash of the picture, in hex, to find look-alikes"/>
+  </property>
+
+  <rule name="elements">
+    <description summary="every property is written as an element">
+      Lists included, never as an attribute: one form serves plain text,
+      lists and long text alike. Readers accept both forms, because Exiv2
+      and Adobe's toolkit turn plain properties into attributes when they
+      rewrite a file.
+    </description>
+  </rule>
+  <rule name="replace">
+    <description summary="a changed property is taken out, then written afresh">
+      Wherever it is (an attribute or an element, in any rdf:Description,
+      under a legacy name too), then in a description of the writer's own at
+      the end of rdf:RDF. Every other property stays as it was.
+    </description>
+  </rule>
+  <rule name="alt">
+    <description summary="an alt list holds the default language">
+      Written as one item with xml:lang="x-default", which readers read
+      first.
+    </description>
+  </rule>
+  <rule name="picture">
+    <description summary="the picture data is never touched">
+      A writer replaces only the XMP block, and proves the rest of the file
+      is byte for byte the same before the new file takes the old one's
+      place.
+    </description>
+  </rule>
+
+  <legacy prefix="art" uri="urn:art-library:1.0">
+    <description summary="what art-saver and art-import wrote before this profile">
+      Read, never written. The URI may carry a trailing slash, which Exiv2
+      adds. A packet holding any property in this namespace is a legacy
+      packet.
+    </description>
+    <rename from="art:caption" to="dc:description"/>
+    <rename from="dc:description" to="Iptc4xmpExt:AltTextAccessibility" when="legacy packet"/>
+    <rename from="art:*" to="kallos:*"/>
+  </legacy>
+</profile>

@@ -68,6 +68,17 @@ answering screenshots away from other clients.
 | A list query | Live objects that report changes as they happen |
 | An error message | A protocol error, which ends the connection, for misuse only |
 
+## XMP
+
+The `xmp` folder holds the profiles for metadata Kallos tools keep inside
+files, as XMP. A profile lists where each format keeps the packet, which
+properties hold what, and how a tool writes them. It is XML in the same
+style as the protocols, so a tool can build its property table from it.
+
+| Profile | Carries | Status |
+| --- | --- | --- |
+| kallos-xmp-v1 | A saved picture's artist, source, caption, alt text, tags and provenance, in JPEG, PNG, WebP and MP4 | Written by yggdrasil, art-saver and art-import |
+
 ## Adding or Changing a Protocol
 
 Change the protocol here first, then update its consumers. A consumer that
