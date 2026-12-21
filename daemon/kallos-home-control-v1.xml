@@ -13,11 +13,15 @@
     a request that would bring home up starts the launcher, so a crashed
     launcher comes back the next time it is asked for.
 
+    Since version 2 a summon can name the view home opens on, such as
+    Settings. A summon that names none returns to the view home was left
+    on, since a person looking something up comes back to find it there.
+
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_home_control_v1" version="1">
+  <interface name="kallos_home_control_v1" version="2">
     <description summary="ask for home">
       A global every client may bind.
     </description>
@@ -26,6 +30,15 @@
       <entry name="summon" value="0" summary="bring home up where the person is"/>
       <entry name="dismiss" value="1" summary="go back to the desktop"/>
       <entry name="toggle" value="2" summary="dismiss when home is up where the person is, else summon"/>
+    </enum>
+
+    <enum name="view" since="2">
+      <description summary="a view home can open on">
+        The launcher's own top-level views. More are added as entries in
+        later versions.
+      </description>
+      <entry name="launch" value="0" summary="the search over the list of apps, settings and the session"/>
+      <entry name="settings" value="1" summary="the settings, on the page last open"/>
     </enum>
 
     <enum name="error">
@@ -59,14 +72,26 @@
       </description>
       <arg name="id" type="new_id" interface="kallos_home_launcher_v1"/>
     </request>
+
+    <request name="summon_view" since="2">
+      <description summary="bring home up on a view">
+        A summon that opens on the view named, whatever view home was on.
+        It is an explicit open, so it never dismisses: a toggle takes no
+        view. The launcher is told the view first, then the summon goes
+        where any other does.
+      </description>
+      <arg name="view" type="uint" enum="view"/>
+    </request>
   </interface>
 
-  <interface name="kallos_home_launcher_v1" version="1">
+  <interface name="kallos_home_launcher_v1" version="2">
     <description summary="the running launcher's end">
       Receives the requests no compositor took: those made while no
       compositor is bound, and those a compositor without a home client
       handed back. A launcher that is the compositor's home client receives
-      none. Destroying it, or disconnecting, gives up the role.
+      no actions. It does receive every view a summon names, since only
+      the launcher knows its views. Destroying it, or disconnecting, gives
+      up the role.
     </description>
 
     <request name="destroy" type="destructor">
@@ -75,6 +100,15 @@
 
     <event name="action">
       <arg name="action" type="uint" enum="kallos_home_control_v1.action"/>
+    </event>
+
+    <event name="view" since="2">
+      <description summary="open on this view">
+        Sent for a summon that names a view, before the summon itself goes
+        to the compositor or to this launcher. Hidden, the launcher is on
+        the view when it comes up; shown, it moves to it.
+      </description>
+      <arg name="view" type="uint" enum="kallos_home_control_v1.view"/>
     </event>
   </interface>
 
