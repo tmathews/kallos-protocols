@@ -59,8 +59,9 @@
       when the object is created, carries every property this version
       defines. Later batches carry only what changed.
 
-      Every surface is told the same values today. The object is per
-      surface so that need not stay true.
+      A surface is told the appearance of the display it is on, and a new
+      batch when it moves to a display that looks different. A desktop that
+      takes its scheme or accent from the wallpaper can differ by display.
 
       If the surface is destroyed first, the object stays valid but says
       nothing more.
