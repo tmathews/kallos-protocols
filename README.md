@@ -48,7 +48,7 @@ area at a time.
 | kallos-notifications-v1 | Notifications, the unseen count, and clearing them | Served |
 | kallos-open-v1 | Opening a file, folder or link in the app the user chose, and asking what would open it | Served |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Served |
-| kallos-power-v1 | Power off, reboot, sleep and lock | Served |
+| kallos-power-v1 | Power off, reboot, sleep, lock and log out | Served |
 | kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Served |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Served |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
