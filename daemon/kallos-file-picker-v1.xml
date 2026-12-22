@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="kallos_file_picker_v1">
+  <description summary="which program picks files for the others">
+    A program that asks the desktop for a file to open or a place to save
+    is shown a file picker. Any picker made for xdg-desktop-portal will do,
+    and the daemon passes each request on to one of those installed. This
+    protocol lists them and holds the user's choice.
+
+    It is only the choosing. A program that wants a file asks the portal,
+    as it would on any desktop.
+
+    Pickers go by their portal names, short words such as gtk. They have no
+    other name to show.
+
+    This protocol speaks the Wayland wire format on the daemon's socket. It
+    is not served by the compositor.
+  </description>
+
+  <interface name="kallos_file_picker_v1" version="1">
+    <description summary="the installed file pickers and the choice">
+      A global every client may bind.
+
+      On bind the daemon sends the whole state, ending with done. It sends
+      the whole state again, not only what changed, when any of it changes
+      and in answer to refresh. A client starts its list of pickers over
+      with the first event after a done.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop following the pickers"/>
+    </request>
+
+    <request name="choose">
+      <description summary="choose the file picker">
+        Saves the choice, which counts from the next request for a file. A
+        null name takes the choice back and leaves the picking of a picker
+        to the daemon.
+
+        The name need not be of an installed picker: the choice then waits
+        for it, and another is used until it is there.
+      </description>
+      <arg name="name" type="string" allow-null="true"/>
+    </request>
+
+    <request name="refresh">
+      <description summary="look for installed pickers again">
+        The daemon does not watch for pickers being installed or removed. A
+        client asks when it is about to show them. The state follows even
+        when nothing changed.
+      </description>
+    </request>
+
+    <event name="picker">
+      <description summary="an installed picker">
+        One for each, by name.
+      </description>
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="choice">
+      <description summary="the user's choice">
+        Null when there is none. It may name a picker that is not installed.
+      </description>
+      <arg name="name" type="string" allow-null="true"/>
+    </event>
+
+    <event name="current">
+      <description summary="the picker asked first">
+        The one the next request for a file goes to: the choice when it is
+        installed, otherwise the daemon's own preference among those that
+        are. Null when none is installed. If it cannot be started, the
+        daemon goes on to the next.
+      </description>
+      <arg name="name" type="string" allow-null="true"/>
+    </event>
+
+    <event name="overridden">
+      <description summary="a portal configuration that bypasses the daemon">
+        The path of a configuration file of the user's own that sends
+        requests for files somewhere other than the daemon, so that nothing
+        here has an effect. Null when there is none. The daemon never
+        changes that file.
+      </description>
+      <arg name="path" type="string" allow-null="true"/>
+    </event>
+
+    <event name="done">
+      <description summary="the state is complete"/>
+    </event>
+  </interface>
+</protocol>
