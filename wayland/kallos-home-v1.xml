@@ -20,7 +20,7 @@
     How a client earns that trust is outside this protocol.
   </description>
 
-  <interface name="kallos_home_manager_v1" version="1">
+  <interface name="kallos_home_manager_v1" version="2">
     <description summary="makes the home surface">
       A global to give a surface the home role. There is at most one home
       in a session.
@@ -54,7 +54,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_home_v1" version="1">
+  <interface name="kallos_home_v1" version="2">
     <description summary="the home surface">
       Home fills the output it is shown on. The compositor chooses that
       output: the one the person is at when home is summoned. Summoning
@@ -72,6 +72,10 @@
 
       Destroying the object, or the surface, removes home at once with no
       transition.
+
+      From version 2 home can take the person somewhere on the desktop: to
+      a cell of the map grid, or to a window. Home learns of the windows
+      through window events, so it can list them.
     </description>
 
     <enum name="direction">
@@ -160,6 +164,109 @@
         now draw home afresh for the next summon. The compositor accepts
         those commits while hidden and sends no frame callbacks until home
         is shown again.
+      </description>
+    </event>
+
+    <request name="jump" since="2">
+      <description summary="go to a cell of the map grid">
+        Move the output home is on to the cell at x, y of its map grid,
+        and dismiss home. Cell 0, 0 is the origin; x grows to the right and
+        y grows upwards. The most recently focused window in that cell
+        takes the keyboard. When home has never been shown, nothing
+        happens.
+      </description>
+      <arg name="x" type="int" summary="cell column"/>
+      <arg name="y" type="int" summary="cell row, up is positive"/>
+    </request>
+
+    <event name="window" since="2">
+      <description summary="a window exists">
+        A window on the desktop, as a new kallos_home_window_v1. One is
+        sent for each window as soon as the home object is made, then one
+        for every window mapped after. Its details follow on the new
+        object, ended by its done event.
+      </description>
+      <arg name="id" type="new_id" interface="kallos_home_window_v1"/>
+    </event>
+  </interface>
+
+  <interface name="kallos_home_window_v1" version="2">
+    <description summary="a window home can take the person to">
+      One window on the desktop, for home to list and jump to. Its details
+      come as a batch of events ended by done.
+
+      The title and app id are sent whenever they change. The place, the
+      state and the use order may go stale while home is hidden: the
+      compositor brings them up to date as a move into home begins, before
+      the transition event.
+    </description>
+
+    <enum name="state" bitfield="true">
+      <entry name="pinned" value="1"
+             summary="shown on every cell of its output"/>
+      <entry name="pocketed" value="2" summary="put away in the pocket"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="forget the window">
+        The client no longer needs the object. The window is not affected.
+      </description>
+    </request>
+
+    <request name="jump">
+      <description summary="go to the window">
+        Move to the window's output and cell, give it the keyboard, and
+        dismiss home. A pocketed window comes out of the pocket. A pinned
+        window is on screen in every cell, so it only takes the keyboard.
+        After closed, nothing happens.
+      </description>
+    </request>
+
+    <event name="title">
+      <description summary="the window's title"/>
+      <arg name="title" type="string"/>
+    </event>
+
+    <event name="app_id">
+      <description summary="the window's application id"/>
+      <arg name="app_id" type="string"/>
+    </event>
+
+    <event name="place">
+      <description summary="where the window is">
+        The output the window is on, by its name, and its cell of that
+        output's map grid. The name is empty while the window is on no
+        output.
+      </description>
+      <arg name="output" type="string" summary="the output's name"/>
+      <arg name="x" type="int" summary="cell column"/>
+      <arg name="y" type="int" summary="cell row, up is positive"/>
+    </event>
+
+    <event name="state">
+      <description summary="pinned or pocketed"/>
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="used">
+      <description summary="when the window last had focus">
+        A number that grows each time any window takes focus. The window
+        with the highest was focused most recently; zero means never.
+      </description>
+      <arg name="order" type="uint" summary="focus order"/>
+    </event>
+
+    <event name="done">
+      <description summary="the details are complete">
+        Every detail sent since the last done belongs together. The client
+        shows the window from here.
+      </description>
+    </event>
+
+    <event name="closed">
+      <description summary="the window is gone">
+        The window closed or unmapped. The compositor sends nothing more on
+        this object; the client destroys it.
       </description>
     </event>
   </interface>

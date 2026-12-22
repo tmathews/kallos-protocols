@@ -16,12 +16,13 @@
     Since version 2 a summon can name the view home opens on, such as
     Settings. A summon that names none returns to the view home was left
     on, since a person looking something up comes back to find it there.
+    Version 3 adds the jump view.
 
     This protocol speaks the Wayland wire format on the daemon's socket. It
     is not served by the compositor.
   </description>
 
-  <interface name="kallos_home_control_v1" version="2">
+  <interface name="kallos_home_control_v1" version="3">
     <description summary="ask for home">
       A global every client may bind.
     </description>
@@ -39,6 +40,8 @@
       </description>
       <entry name="launch" value="0" summary="the search over the list of apps, settings and the session"/>
       <entry name="settings" value="1" summary="the settings, on the page last open"/>
+      <entry name="jump" value="2" since="3"
+             summary="the search, ready to jump to a window or a cell"/>
     </enum>
 
     <enum name="error">
@@ -84,7 +87,7 @@
     </request>
   </interface>
 
-  <interface name="kallos_home_launcher_v1" version="2">
+  <interface name="kallos_home_launcher_v1" version="3">
     <description summary="the running launcher's end">
       Receives the requests no compositor took: those made while no
       compositor is bound, and those a compositor without a home client
@@ -106,7 +109,8 @@
       <description summary="open on this view">
         Sent for a summon that names a view, before the summon itself goes
         to the compositor or to this launcher. Hidden, the launcher is on
-        the view when it comes up; shown, it moves to it.
+        the view when it comes up; shown, it moves to it. A launcher bound
+        below the version that added a view is sent launch in its place.
       </description>
       <arg name="view" type="uint" enum="kallos_home_control_v1.view"/>
     </event>

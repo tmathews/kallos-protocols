@@ -14,7 +14,7 @@ The Wayland protocols are in the `wayland` folder.
 | Protocol | Carries | Status |
 | --- | --- | --- |
 | kallos-appearance-v1 | The suite's UI scale, accent colour and colour scheme, per surface | Served by kosmos |
-| kallos-home-v1 | The home surface: a launcher the compositor moves into and out of, with windows it causes above it | Served by kosmos |
+| kallos-home-v1 | The home surface: a launcher the compositor moves into and out of, with windows it causes above it; since version 2 it lists the windows and jumps to a window or a cell | Served by kosmos, version 2 |
 | kallos-gamepad-v1 | Gamepads, whole: buttons, sticks, sensors, rumble, lights | Version 1 served by kosmos, version 2 a draft |
 | kallos-pointers-v1 | Each mouse of a seat apart, for several people at one screen | Draft |
 | kallos-stage-v1 | Outputs taken out of the desktop to show one surface, with touch and prompted input | Draft |
@@ -41,7 +41,7 @@ area at a time.
 | kallos-config-v1 | Re-reading the settings files after a hand edit; the daemon does not watch them | Served, version 2 |
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Served |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
-| kallos-home-control-v1 | Summoning and dismissing home, and the view a summon opens on; the compositor's half is compositor-only | Served, version 2 |
+| kallos-home-control-v1 | Summoning and dismissing home, and the view a summon opens on; the compositor's half is compositor-only | Served, version 3 |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Served |
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Served |
