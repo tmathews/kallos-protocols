@@ -78,7 +78,7 @@ style as the protocols, so a tool can build its property table from it.
 
 | Profile | Carries | Status |
 | --- | --- | --- |
-| kallos-xmp-v1 | A saved picture's artist, source, caption, alt text, tags and provenance, in JPEG, PNG, WebP and MP4 | Draft, written by yggdrasil, art-saver and art-import |
+| kallos-xmp-v1 | A saved picture's artist, source, caption, alt text, tags, rating and provenance, in JPEG, PNG, WebP and MP4 | Draft, written by yggdrasil, art-saver and art-import |
 
 The statuses mean what they do for the protocols: a draft profile may
 change without a new version, and its tools change with it.

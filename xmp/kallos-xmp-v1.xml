@@ -131,6 +131,14 @@
   <property ns="kallos" name="labels" kind="text">
     <description summary="content labels, comma separated (such as nudity)"/>
   </property>
+  <property ns="kallos" name="rating" kind="text">
+    <description summary="whether the picture is safe to show anywhere: sfw or nsfw">
+      Lowercase. kallos:labels is what the platform said of the post; this
+      is the collection's own verdict, from a person or a classifier. A
+      picture without it has not been judged, and a viewer that shows only
+      what is safe leaves it out.
+    </description>
+  </property>
   <property ns="kallos" name="via" kind="text">
     <description summary="how the source was found, when not from the post itself (such as saucenao)"/>
   </property>
