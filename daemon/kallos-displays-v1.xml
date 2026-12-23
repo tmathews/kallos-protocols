@@ -144,13 +144,12 @@
     <enum name="hdr" since="2">
       <description summary="when the monitor is sent HDR">
         An HDR monitor shows SDR at a chosen brightness and HDR content
-        brighter. Sending it HDR all the time costs nothing when nothing
-        is bright; auto sends HDR only while a visible window shows HDR
-        content, for a monitor that is slow or dim to switch.
+        brighter. It is sent HDR all the time or never: nothing is lost
+        while nothing is bright, and a switch on content would blank the
+        monitor each time.
       </description>
       <entry name="off" value="0"/>
       <entry name="always" value="1"/>
-      <entry name="auto" value="2"/>
     </enum>
 
     <request name="destroy" type="destructor">
