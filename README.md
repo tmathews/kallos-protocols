@@ -50,7 +50,7 @@ area at a time.
 | kallos-open-v1 | Opening a file, folder or link in the app the user chose, and asking what would open it | Served |
 | kallos-pads-v1 | Gamepads by player, injected actions; the compositor's half is compositor-only | Served |
 | kallos-power-v1 | Power off, reboot, sleep, lock and log out | Served |
-| kallos-screenshot-v1 | Colour picks and screenshots, asked of the compositor for the portal | Served |
+| kallos-screenshot-v1 | Taking a screenshot into the user's folder; colour picks and screenshots asked of the compositor, which is compositor-only | Served |
 | kallos-session-v1 | The compositor's session: displays, lock state, idle, the home socket | Served |
 | kallos-sleep-v1 | Suspend and resume, with a wake count to spot a missed cycle | Served |
 | kallos-storage-v1 | Drives and volumes, mounting and unmounting | Served |

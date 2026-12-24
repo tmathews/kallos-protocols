@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <protocol name="kallos_screenshot_v1">
-  <description summary="the daemon asking the compositor for pixels">
+  <description summary="taking screenshots, and asking the compositor for pixels">
+    Any client may have a screenshot taken into the user's own folder
+    (kallos_screenshot_control_v1), as the compositor's screenshot key does.
+    The rest is between the daemon and the compositor.
+
     The Screenshot portal's two calls, picking a colour and taking a
     screenshot, served by the daemon and answered by the compositor, which
     alone knows what is on screen.
@@ -12,8 +16,8 @@
     instead. Picking a colour needs the compositor's interactive UI, which
     those protocols do not offer, so the daemon asks the compositor here.
 
-    The daemon advertises this global only on the compositor's connection:
-    the socket it hands the compositor it launches, the way it hands the
+    The daemon advertises kallos_screenshot_v1 only on the compositor's
+    connection: the socket it hands the compositor it launches, the way it hands the
     launcher its home connection. No other client sees it, so no other client
     can answer a pick or receive a request.
 
@@ -85,5 +89,52 @@
     <request name="failed" type="destructor">
       <description summary="the request could not be met"/>
     </request>
+  </interface>
+
+  <interface name="kallos_screenshot_control_v1" version="1">
+    <description summary="have a screenshot taken">
+      A global every client may bind.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the global">
+        Jobs already made still end.
+      </description>
+    </request>
+
+    <request name="take">
+      <description summary="save a picture of every display">
+        Every output, as laid out, into one PNG. It is saved in the folder
+        the user chose and named by the date and time, so no client says
+        where a file is written.
+
+        The daemon also posts a notification of the outcome, since a key
+        that takes a screenshot has nowhere else to show it.
+      </description>
+      <arg name="job" type="new_id" interface="kallos_screenshot_job_v1"/>
+    </request>
+  </interface>
+
+  <interface name="kallos_screenshot_job_v1" version="1">
+    <description summary="one screenshot being taken">
+      Ends with exactly one done or failed event, after which the client
+      destroys it.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="release the job">
+        One destroyed before it ends is still taken.
+      </description>
+    </request>
+
+    <event name="done">
+      <description summary="the screenshot is saved"/>
+      <arg name="path" type="string" summary="absolute path of the PNG"/>
+    </event>
+
+    <event name="failed">
+      <description summary="nothing was saved"/>
+      <arg name="message" type="string" summary="why, in words to show"/>
+    </event>
   </interface>
 </protocol>
