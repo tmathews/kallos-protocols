@@ -42,7 +42,7 @@ area at a time.
 | kallos-displays-v1 | Outputs, named modes, GPUs and trials; the compositor's half is compositor-only | Served |
 | kallos-ethernet-v1 | Wired adapters: switching them, their link and addresses | Served |
 | kallos-file-picker-v1 | The installed file pickers, and which one the user chose | Served |
-| kallos-home-control-v1 | Summoning and dismissing home, and the view a summon opens on; the compositor's half is compositor-only | Served, version 3 |
+| kallos-home-control-v1 | Summoning and dismissing home, and the view a summon or toggle names; the compositor's half is compositor-only | Served, version 4 |
 | kallos-input-settings-v1 | Touchpad, mouse, tablet and virtual gamepad settings | Served |
 | kallos-log-v1 | Live log thresholds that every program follows | Served |
 | kallos-media-v1 | The playing media player, its cover art and controls | Served |
